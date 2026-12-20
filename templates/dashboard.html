@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load static %}
 {% block body_class %}home-focus{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=modulos-compactos-1">{% endblock %}
 {% block content %}
 <section class="home-journey" aria-labelledby="home-title">
   <div class="home-title-row">
@@ -11,23 +11,23 @@
   <div class="home-flow-orbit" aria-label="Áreas de gestão da empresa">
     <div class="home-flow-track" aria-hidden="true"></div>
     <a class="home-step step-one" href="{% url 'module' 'comercial' %}">
-      <span class="home-step-number">01</span><span class="home-step-icon commercial-icon">{% include 'icons.html' with icon='invoice' %}</span>
+      <span class="home-step-number">01</span><span class="home-step-icon commercial-icon"><img src="{% static 'images/nfe.png' %}" alt="" width="48" height="48"></span>
       <span class="home-step-copy"><small>Comece por aqui</small><strong>Gestão Comercial<br>e emissão de NF-e</strong><span>Dos pedidos ao faturamento.</span></span>
     </a>
     <article class="home-step step-two future-step">
-      <span class="home-step-number">02</span><span class="home-step-icon finance-icon">{% include 'icons.html' with icon='finance' %}</span>
+      <span class="home-step-number">02</span><span class="home-step-icon finance-icon"><img src="{% static 'images/financeiro.png' %}" alt="" width="48" height="48"></span>
       <div class="home-step-copy"><small class="future-badge">Módulo futuro</small><h3>Gestão financeira</h3><span>Cuide das entradas e saídas da empresa.</span></div>
     </article>
     <article class="home-step step-three future-step">
-      <span class="home-step-number">03</span><span class="home-step-icon purchase-icon">{% include 'icons.html' with icon='cart' %}</span>
+      <span class="home-step-number">03</span><span class="home-step-icon purchase-icon"><img src="{% static 'images/compras.png' %}" alt="" width="48" height="48"></span>
       <div class="home-step-copy"><small class="future-badge">Módulo futuro</small><h3>Gestão de compras</h3><span>Planeje compras e acompanhe fornecedores.</span></div>
     </article>
     <article class="home-step step-four future-step">
-      <span class="home-step-number">04</span><span class="home-step-icon stock-icon">{% include 'icons.html' with icon='boxes' %}</span>
+      <span class="home-step-number">04</span><span class="home-step-icon stock-icon"><img src="{% static 'images/estoque.png' %}" alt="" width="48" height="48"></span>
       <div class="home-step-copy"><small class="future-badge">Módulo futuro</small><h3>Gestão de Estoque</h3><span>Produtos e movimentações sob controle.</span></div>
     </article>
     <a class="home-360" href="{% url 'module' 'visao-360' %}" aria-label="Abrir visão 360 da empresa">
-      <div class="center-disc"><img src="{% static 'images/orbita21.png' %}" alt="Órbita 21"><strong>Visão 360°</strong><span>Sua empresa no centro de tudo</span><small>Abrir visão da empresa →</small></div>
+      <div class="center-disc"><span class="center-logo"><img src="{% static 'images/orbita21-sem-fundo.png' %}" alt="Órbita 21" width="2172" height="724"></span><strong>Visão 360°</strong><span>Sua empresa no centro de tudo</span><small>Abrir visão da empresa →</small></div>
     </a>
   </div>
 </section>
