@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Pedidos | Órbita 21{% endblock %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=20261217">{% endblock %}
+{% block content %}
+<section>
+  <div class="orders-header"><div><span class="orders-eyebrow">PEDIDOS</span><h1>Cadastro de pedidos</h1><p>Dê dois cliques na linha para abrir o cadastro do pedido.</p></div><a class="orders-button dark" href="{% url 'order_create' %}"><span aria-hidden="true">＋</span> Incluir</a></div>
+  <form class="orders-search" method="get"><label>{% include 'icons.html' with icon='search' %}<input type="search" name="q" value="{{ query }}" placeholder="Buscar por número ou cliente" aria-label="Buscar por número ou cliente"></label><button class="orders-button">Buscar</button></form>
+  <div class="orders-table-panel"><table class="orders-table"><thead><tr><th>Número</th><th>Cliente</th><th>Vendedor</th><th>Situação</th><th>Valor total</th></tr></thead><tbody>
+  {% for order in page_obj %}<tr data-order-url="{% url 'order_edit' order.pk %}" tabindex="0" aria-label="Pedido {{ order.code }}. Pressione Enter para abrir."><td><a href="{% url 'order_edit' order.pk %}"><strong>{{ order.code }}</strong></a></td><td>{{ order.customer_name }}</td><td>{{ order.seller|default:'Não informado' }}</td><td>{{ order.get_status_display }}</td><td class="money">R$ {{ order.total|floatformat:'2g' }}</td></tr>{% empty %}<tr><td colspan="5" class="orders-empty">{% if query %}Nenhum pedido encontrado para esta busca.{% else %}Nenhum pedido cadastrado. Clique em Incluir para começar.{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if page_obj.has_other_pages %}<nav class="orders-pagination" aria-label="Páginas de pedidos">{% if page_obj.has_previous %}<a class="orders-button" href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="orders-button" href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}</nav>{% endif %}
+</section><script src="{% static 'js/orders.js' %}?v=20261217" defer></script>
+{% endblock %}

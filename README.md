@@ -1,0 +1,80 @@
+# Órbita 21
+
+Estrutura inicial de gestão financeira e fiscal, seguindo a arquitetura Django e a navegação multiempresa do Task 21. Identidade visual com o logotipo oficial e tons de grafite e dourado.
+
+## Executar no Windows
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py runserver 127.0.0.1:8022
+```
+
+Antes do primeiro acesso, crie sua conta com `.venv\Scripts\python manage.py createsuperuser`. Acesse http://127.0.0.1:8022/login/, entre com seu usuário e cadastre sua primeira empresa. Não são criadas contas, empresas ou movimentações fictícias.
+
+O login segue o layout do Task 21 e usa autenticação do Django. “Lembrar senha” mantém a sessão por 14 dias; desmarcado, a sessão expira ao fechar o navegador. Cadastro de usuários e redefinição de senha são feitos pelo administrador em `/admin/` nesta etapa.
+
+Para criar um acesso com as credenciais de uma conta existente no Task21 local:
+
+```powershell
+.venv\Scripts\python manage.py import_task21_user --database C:\TASK21\db.sqlite3 --username SEU_USUARIO
+```
+
+A importação lê o SQLite de origem em modo somente leitura, preserva o hash da senha e os atributos da conta, sem copiar empresas ou outros dados. Recusa contas inativas e usuários já existentes no Órbita 21. É uma cópia inicial das credenciais: alterações posteriores de senha não são sincronizadas e as sessões são independentes.
+
+## Entrega inicial
+
+- Cadastro persistente de empresas em SQLite e seleção pela sessão.
+- Início com atalhos para notas fiscais, contas a pagar, contas a receber e fluxo de caixa.
+- Início no formato do Task21: Visão 360° central, Gestão Comercial e emissão de NF-e, e financeiro, compras e estoque identificados como módulos futuros. Menu lateral recolhido ao entrar, aberto pelo botão Menu.
+- Menu lateral responsivo, troca de empresa, cadastros, relatórios e configurações.
+- Páginas de preparação dos módulos com o escopo de cada área.
+- Arquivos estáticos locais, sem dependência de fontes, ícones ou scripts externos.
+
+## Pedidos
+
+Em Gestão Comercial → Pedidos, use Incluir para cadastrar um pedido ou busque por número/cliente. Abra a linha com duplo clique, Enter ou pelo número. O cadastro tem produtos, serviços, frete, informações adicionais e observações, com totais calculados no servidor, desconto validado e salvamento por empresa. A listagem tem paginação de 25 registros. O menu permanece aberto em telas grandes, seguindo a referência das propostas do Task21, e pode ser aberto no celular.
+
+Cliente, vendedor, projeto e itens são informados diretamente nesta etapa; não há sincronização com os cadastros do CRM. Um pedido confirmado não significa NF-e emitida. A emissão fiscal continua em preparação.
+
+## Clientes
+
+Cadastros → Clientes segue a organização do Task21: dados principais, contato e comercial, endereço e mapa, contatos e observações. Cada seção abre e fecha pela seta do cabeçalho, sem descartar valores. Há busca, filtros por coluna, paginação, WhatsApp, visão cadastral 360° e exclusão com confirmação.
+
+Grupos, vendedores e tags são vinculados à empresa e podem ser informados pelo nome no formulário; sugestões reutilizam os valores existentes. Clientes e contatos são gravados juntos. CNPJ/CPF repetido na mesma empresa é bloqueado. Latitude e longitude devem ser informadas juntas. Um único contato pode ser principal.
+
+A importação .xlsx usa os títulos de coluna do Task21, com até 1.000 clientes e um contato por linha; uma linha inválida cancela toda a importação. A consulta de CNPJ usa [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI/blob/main/pages/docs/doc/cnpj.json); o botão de localização usa [Photon / OpenStreetMap](https://github.com/komoot/photon/blob/master/docs/api-v1.md), com cache e mensagem para conferir a localização. Consultas externas são opcionais, iniciadas pelo usuário, e não impedem o cadastro manual.
+
+Os nomes dos campos seguem o CRM e cada cliente possui um UUID para a futura integração. Não há sincronização ativa com o Task21; os pedidos ainda usam os dados informados no próprio pedido.
+
+## Estrutura de arquivos
+
+`config/`: configuração e rotas. `apps/core/`: empresas, formulários e navegação. `templates/`: telas. `static/`: identidade visual, CSS e JavaScript.
+
+## Próximas etapas
+
+Permissões por empresa, cadastros operacionais, lançamentos financeiros e indicadores, integração fiscal e depois integração com o Task 21. As telas dos módulos são estruturas de navegação: não emitem notas nem efetuam pagamentos. A seleção atual é local e não constitui isolamento de acesso para múltiplos usuários.
+
+Esta versão é para desenvolvimento local. Antes de disponibilizar em rede, implemente vínculo usuário/empresa e autorização em todas as consultas. Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, banco de produção e entrega de arquivos estáticos.
+
+## Verificação
+
+```powershell
+.venv\Scripts\python manage.py check
+.venv\Scripts\python manage.py test
+```
+
+
+
+## Ecossistema MD21
+
+O ?rbita 21 integra o portal MD21 e tamb?m pode ser executado de forma independente pelo login local. O reposit?rio inclui o pacote `md21_bridge/`, necess?rio para as rotas de integra??o, sem depender de instalar outro projeto para iniciar o servidor.
+
+No ambiente integrado, mantenha `PORTAL21/` ao lado de `ORBITA21/`. Acesse o portal em http://127.0.0.1:8020, escolha ?rbita 21 e depois a empresa. O portal precisa possuir uma conta central da mesma pessoa com o mesmo nome de usu?rio de uma conta ativa j? existente no ?rbita. O receptor n?o cria usu?rios nem muda permiss?es. O acesso usa c?digos locais de uso ?nico de 60 segundos, consumidos no SQLite compartilhado `PORTAL21/tickets.sqlite3`. O bot?o Aplicativos MD21 retorna ao cat?logo.
+
+`MD21_PORTAL_URL` configura o endere?o de retorno ao portal. A integra??o atual pressup?e processos locais na mesma m?quina; para servi?os separados utilize um provedor de identidade estabelecido. As sess?es do portal e dos aplicativos ainda s?o independentes no logout.
+
+Testes da integra??o: `.venv\Scripts\python manage.py test md21_bridge.test_receiver`.
+
+O Git n?o inclui bancos SQLite, arquivos `.env`, ambiente virtual, caches ou logs. Ap?s clonar, instale `requirements.txt`, execute as migra??es e crie seu pr?prio usu?rio administrativo conforme as instru??es acima.

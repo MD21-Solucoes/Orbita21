@@ -1,0 +1,31 @@
+{% extends 'public_base.html' %}{% load static %}
+{% block title %}Login | Órbita 21{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
+{% block body %}
+<main class="login-page">
+  <aside class="login-welcome">
+    <img class="login-logo" src="{% static 'images/orbita21.png' %}" alt="Órbita 21">
+    <div><h1>Bem-vindo de volta!</h1><p>Acesse sua conta para escolher a empresa e continuar no Órbita 21.</p></div>
+  </aside>
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="login-panel-inner">
+      <h2 id="login-title">Acessar conta</h2>
+      <p>Use seu usuário e senha para entrar.</p>
+      {% if form.errors %}<div class="login-error" role="alert">Usuário ou senha inválidos. Confira os dados e tente novamente.</div>{% endif %}
+      <form method="post" class="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="id_username"><span>Usuário</span>{{ form.username }}</label>
+        <label for="id_password"><span>Senha</span>{{ form.password }}</label>
+        <div class="login-options">
+          <label class="remember-line"><input type="checkbox" name="remember_me" {% if request.POST.remember_me %}checked{% endif %}><span>Lembrar senha</span></label>
+          <a href="#account-help" data-account-help="password">Esqueci minha senha</a>
+        </div>
+        <button type="submit">Entrar</button>
+        <p class="signup-line">Ainda não tem conta? <a href="#account-help" data-account-help="signup">Cadastre-se</a></p>
+      </form>
+    </div>
+  </section>
+</main>
+<dialog id="account-help" class="account-help" aria-labelledby="account-help-title"><h2 id="account-help-title"></h2><p data-help-copy></p><form method="dialog"><button class="button primary">Entendi</button></form></dialog>
+{% endblock %}

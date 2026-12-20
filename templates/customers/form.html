@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Cadastro de cliente | Órbita 21{% endblock %}
+{% block body_class %}orders-page customers-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=20261217"><link rel="stylesheet" href="{% static 'css/customers.css' %}?v=20261217">{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CLIENTES</span><h1>{% if customer.pk %}Editar cliente{% else %}Novo cliente{% endif %}</h1><p>Preencha os dados cadastrais, comerciais, localização e contatos.</p></div><a class="orders-button" href="{% url 'customer_list' %}">← Voltar</a></div>
+{% for message in messages %}<div class="orders-success" role="status">{{ message }}</div>{% endfor %}
+<form method="post" class="customer-form" data-customer-form data-lookup-url="{% url 'customer_lookup' %}" novalidate>{% csrf_token %}
+{% if form.errors or formset.errors or formset.non_form_errors %}<div class="orders-error" role="alert">Revise os campos indicados antes de salvar.{{ form.non_field_errors }}{{ formset.non_form_errors }}{{ formset.management_form.errors }}</div>{% endif %}
+{% for section in sections %}
+<details class="customer-section" open data-customer-section="{{ section.key }}">
+  <summary>{% include 'icons.html' with icon=section.icon %}<h2>{{ section.title }}</h2>{% include 'icons.html' with icon='chevron' %}</summary>
+  <div class="customer-fields grid-{{ section.key }}">
+  {% for field in section.fields %}
+    <div class="customer-field field-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+    {% if field.name == 'tax_id' %}<div class="customer-input-action">{{ field }}<button class="orders-button" type="button" data-cnpj-search aria-label="Consultar CNPJ" title="Consultar CNPJ">{% include 'icons.html' with icon='search' %}</button></div><small class="customer-field-hint" data-cnpj-status role="status"></small>
+    {% elif field.name == 'linkedin' or field.name == 'instagram' %}<div class="customer-input-action">{{ field }}<a class="orders-button" data-social-field="{{ field.id_for_label }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir {{ field.label }}" hidden>{% include 'icons.html' with icon='arrow' %}</a></div>
+    {% else %}{{ field }}{% endif %}
+    {{ field.errors }}{% if field.help_text %}<small class="customer-field-hint">{{ field.help_text }}</small>{% endif %}</div>
+  {% endfor %}
+  {% if section.key == 'address' %}<div class="customer-location-actions"><button class="orders-button" type="button" data-locate>{% include 'icons.html' with icon='pin' %}Localizar endereço</button><a class="orders-button" data-open-map target="_blank" rel="noopener noreferrer" hidden>Ver no mapa ↗</a><small>Localização por Photon / © OpenStreetMap.</small><span data-location-status role="status"></span></div>{% endif %}
+  </div>
+</details>
+{% endfor %}
+<details class="customer-section" open data-customer-section="contacts"><summary>{% include 'icons.html' with icon='users' %}<h2>Contatos do cliente</h2>{% include 'icons.html' with icon='chevron' %}</summary><div class="customer-section-body">
+  {{ formset.management_form }}
+  <div data-contacts>{% for contact in formset %}{% include 'customers/contact.html' %}{% endfor %}</div>
+  <template data-contact-template>{% include 'customers/contact.html' with contact=formset.empty_form %}</template>
+  <button class="orders-button" type="button" data-add-contact>＋ Adicionar contato</button>
+</div></details>
+<details class="customer-section" open data-customer-section="notes"><summary>{% include 'icons.html' with icon='notebook' %}<h2>Observações</h2>{% include 'icons.html' with icon='chevron' %}</summary><div class="customer-section-body customer-field"><label class="visually-hidden" for="{{ form.notes.id_for_label }}">Observações</label>{{ form.notes }}{{ form.notes.errors }}</div></details>
+<datalist id="salesperson-options">{% for seller in salespeople %}<option value="{{ seller.name }}">{% endfor %}</datalist><datalist id="segment-options">{% for segment in segments %}<option value="{{ segment }}">{% endfor %}</datalist><datalist id="group-options">{% for group in groups %}<option value="{{ group.name }}">{% endfor %}</datalist>
+<div class="customer-save-bar"><a class="orders-button" href="{% url 'customer_list' %}">Cancelar</a><button class="orders-button dark" type="submit">{% include 'icons.html' with icon='save' %}Salvar cliente</button></div>
+</form><script src="{% static 'js/customers.js' %}?v=20261217" defer></script>
+{% endblock %}

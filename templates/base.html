@@ -1,0 +1,6 @@
+{% extends 'public_base.html' %}{% load static %}{% block title %}{{ company.name }} | Órbita 21{% endblock %}{% block body %}
+<div class="app-shell">{% include 'sidebar.html' %}<button class="sidebar-shade" aria-label="Fechar menu" data-close-menu></button><div class="main-area">{% include 'navbar.html' %}<main class="content">{% block content %}{% endblock %}<footer>ÓRBITA 21 <span>Gestão que coloca seu negócio em movimento.</span><small>Ambiente de desenvolvimento</small></footer></main></div></div>{% endblock %}
+
+
+
+

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Pedido | Órbita 21{% endblock %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=20261217">{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">PEDIDOS</span><h1>{% if order.pk %}Pedido {{ order.code }}{% else %}Incluir pedido{% endif %}</h1></div><a class="orders-button" href="{% url 'order_list' %}">Voltar</a></div>
+<form method="post" data-order-form>{% csrf_token %}
+  {% for message in messages %}<div class="orders-success" role="status">{{ message }}</div>{% endfor %}
+  {% if form.errors or products.errors or services.errors or products.non_form_errors or services.non_form_errors %}<div class="orders-error" role="alert">Revise os campos indicados antes de salvar.{{ form.non_field_errors }}{{ products.non_form_errors }}{{ services.non_form_errors }}</div>{% endif %}
+  <article class="orders-card">
+    <div class="orders-fields two"><div class="order-field"><label for="{{ form.customer_name.id_for_label }}">Cliente *</label>{{ form.customer_name }}{{ form.customer_name.errors }}</div><div class="order-field"><label for="{{ form.seller.id_for_label }}">Vendedor</label>{{ form.seller }}{{ form.seller.errors }}</div></div>
+    <div class="order-field"><label for="{{ form.project.id_for_label }}">Projeto (opcional)</label>{{ form.project }}{{ form.project.errors }}</div>
+    <div class="orders-financial-summary"><div class="order-field"><label for="{{ form.payment_terms.id_for_label }}">Condição de pagamento</label>{{ form.payment_terms }}{{ form.payment_terms.errors }}</div><div class="orders-total"><small>Total de produtos</small><strong data-products-total>R$ {{ order.products_total|floatformat:'2g' }}</strong></div><div class="orders-total"><small>Total de serviços</small><strong data-services-total>R$ {{ order.services_total|floatformat:'2g' }}</strong></div><div class="orders-total grand-total"><small>Total geral</small><strong data-grand-total aria-live="polite">R$ {{ order.total|floatformat:'2g' }}</strong></div></div>
+    <p class="orders-hint">Total geral = produtos + serviços + frete − desconto.</p>
+  </article>
+  <div class="orders-tabs" role="tablist" aria-label="Dados do pedido">
+    <button type="button" role="tab" id="tab-product" aria-controls="panel-product" aria-selected="true" data-order-tab="product">Produtos</button><button type="button" role="tab" id="tab-service" aria-controls="panel-service" aria-selected="false" tabindex="-1" data-order-tab="service">Serviços</button><button type="button" role="tab" id="tab-freight" aria-controls="panel-freight" aria-selected="false" tabindex="-1" data-order-tab="freight">Frete</button><button type="button" role="tab" id="tab-additional" aria-controls="panel-additional" aria-selected="false" tabindex="-1" data-order-tab="additional">Informações adicionais</button><button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false" tabindex="-1" data-order-tab="notes">Observações</button>
+  </div>
+  {% for kind, formset in item_sets %}
+  <article class="orders-card item-panel" id="panel-{{ kind }}" role="tabpanel" aria-labelledby="tab-{{ kind }}" {% if kind != 'product' %}hidden{% endif %} data-item-panel="{{ kind }}">
+    <div class="orders-panel-heading"><h2>{% if kind == 'product' %}Produtos{% else %}Serviços{% endif %}</h2><button class="orders-button" type="button" data-add-item="{{ kind }}">＋ Adicionar {% if kind == 'product' %}produto{% else %}serviço{% endif %}</button></div>
+    {{ formset.management_form }}{{ formset.management_form.errors }}
+    <div class="orders-items-scroll"><table class="orders-table items-table"><thead><tr><th>Descrição</th><th>Quantidade</th><th>Valor unitário</th><th>Total</th><th></th></tr></thead><tbody data-items="{{ kind }}">{% for item in formset %}{% include 'orders/item_row.html' %}{% endfor %}</tbody></table></div>
+    <p class="orders-hint" data-empty-items>Nenhum item. Use o botão acima para adicionar.</p>
+    <template data-item-template="{{ kind }}">{% include 'orders/item_row.html' with item=formset.empty_form %}</template>
+  </article>
+  {% endfor %}
+  <article class="orders-card" id="panel-freight" role="tabpanel" aria-labelledby="tab-freight" hidden><div class="order-field"><label for="{{ form.freight_amount.id_for_label }}">Valor do frete</label>{{ form.freight_amount }}{{ form.freight_amount.errors }}</div><div class="order-field"><label for="{{ form.freight_details.id_for_label }}">Informações do frete</label>{{ form.freight_details }}{{ form.freight_details.errors }}</div></article>
+  <article class="orders-card" id="panel-additional" role="tabpanel" aria-labelledby="tab-additional" hidden><div class="orders-fields two"><div class="order-field"><label for="{{ form.status.id_for_label }}">Situação</label>{{ form.status }}{{ form.status.errors }}</div><div class="order-field"><label for="{{ form.discount.id_for_label }}">Desconto</label>{{ form.discount }}{{ form.discount.errors }}</div></div><div class="order-field"><label for="{{ form.additional_info.id_for_label }}">Informações adicionais</label>{{ form.additional_info }}{{ form.additional_info.errors }}</div></article>
+  <article class="orders-card" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden><div class="order-field"><label for="{{ form.notes.id_for_label }}">Observações</label>{{ form.notes }}{{ form.notes.errors }}</div></article>
+  <div class="orders-form-actions"><a class="orders-button" href="{% url 'order_list' %}">Cancelar</a><button class="orders-button dark" type="submit">{% include 'icons.html' with icon='save' %} Salvar pedido</button></div>
+</form><script src="{% static 'js/orders.js' %}?v=20261217" defer></script>
+{% endblock %}

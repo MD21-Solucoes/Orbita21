@@ -1,0 +1,25 @@
+<header class="topbar app-navbar">
+  <button class="menu-button" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar" data-menu>{% include 'icons.html' with icon='menu' %}<span>Menu</span></button>
+  <div class="navbar-search" role="search">
+    {% include 'icons.html' with icon='search' %}
+    <input type="search" aria-label="Buscar módulos" placeholder="Buscar módulos, notas fiscais, cadastros..." autocomplete="off" data-navbar-search aria-controls="navbar-search-results" aria-expanded="false">
+    <div class="navbar-dropdown search-results" id="navbar-search-results" hidden>
+      {% for item in search_modules %}<a href="{% url 'module' item.slug %}" data-search-result>{{ item.name }}</a>{% endfor %}
+      <p data-search-empty hidden>Nenhum módulo encontrado.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+<a href="{% url 'md21_portal' %}" class="nav-link" style="font-size:13px;padding:10px;color:inherit">← Aplicativos MD21</a>
+    <a class="navbar-company" href="{% url 'companies' %}" aria-label="Trocar empresa, atual: {{ company.name }}">{% include 'icons.html' with icon='building' %}<strong>{{ company.name }}</strong><small>Trocar</small></a>
+    <details class="navbar-popover">
+      <summary class="navbar-icon-button" aria-label="Notificações" title="Notificações">{% include 'icons.html' with icon='bell' %}</summary>
+      <div class="navbar-dropdown notification-panel"><strong>Notificações</strong><p>Você não tem novas notificações.</p></div>
+    </details>
+    <button class="navbar-icon-button" type="button" aria-label="Ajuda" title="Ajuda" data-navbar-help>{% include 'icons.html' with icon='help' %}</button>
+    <details class="navbar-popover navbar-user">
+      <summary aria-label="Abrir menu do usuário"><span class="navbar-avatar">{{ request.user.first_name|default:request.user.username|first|upper }}</span><span class="navbar-username">{{ request.user.first_name|default:request.user.username }}</span>{% include 'icons.html' with icon='chevron' %}</summary>
+      <div class="navbar-dropdown user-panel"><div class="user-panel-heading"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.username }}</small></div><a href="{% url 'companies' %}">{% include 'icons.html' with icon='building' %}Trocar empresa</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% include 'icons.html' with icon='logout' %}Sair da conta</button></form></div>
+    </details>
+  </div>
+</header>
+<dialog class="navbar-help-dialog" aria-labelledby="navbar-help-title" data-navbar-help-dialog><h2 id="navbar-help-title">Como podemos ajudar?</h2><p>Use o botão Menu para acessar as áreas do Órbita 21. A busca localiza os módulos e a opção Trocar permite escolher outra empresa.</p><p>As áreas sinalizadas como futuras ainda estão em preparação. Para suporte de acesso, procure o administrador do sistema.</p><form method="dialog"><button class="button primary">Entendi</button></form></dialog>

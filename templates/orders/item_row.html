@@ -1,0 +1,6 @@
+<tr data-item-row>
+  <td>{{ item.id }}{{ item.non_field_errors }}{{ item.description }}{{ item.description.errors }}</td>
+  <td>{{ item.quantity }}{{ item.quantity.errors }}</td><td>{{ item.unit_price }}{{ item.unit_price.errors }}</td>
+  <td class="money" data-line-total>R$ {{ item.instance.total|default:0|floatformat:'2g' }}</td>
+  <td class="item-remove">{{ item.DELETE }}<button type="button" data-remove-item aria-label="Remover item">×</button>{{ item.id.errors }}</td>
+</tr>

@@ -1,0 +1,27 @@
+{% load static %}
+<aside class="sidebar" id="sidebar" aria-label="Navegação principal" inert>
+  <button class="drawer-close" type="button" data-close-menu aria-label="Fechar menu">{% include 'icons.html' with icon='close' %}</button>
+  <a class="brand" href="{% url 'dashboard' %}" aria-label="Órbita 21 — Início"><img src="{% static 'images/orbita21.png' %}" alt="Órbita 21"></a>
+  <nav class="sidebar-main-nav" aria-label="Menu principal">
+    <a class="nav-link {% if active == 'inicio' %}active{% endif %}" {% if active == 'inicio' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">{% include 'icons.html' with icon='home' %}<span>Início</span></a>
+    <details class="sidebar-group" {% if active == 'pedidos' or active == 'comercial' or active == 'notas-fiscais' %}open{% endif %}>
+      <summary class="nav-link {% if active == 'pedidos' or active == 'comercial' or active == 'notas-fiscais' %}active{% endif %}">{% include 'icons.html' with icon='invoice' %}<span>Gestão Comercial</span>{% include 'icons.html' with icon='chevron' %}</summary>
+      <div class="sidebar-submenu"><a href="{% url 'order_list' %}" {% if active == 'pedidos' %}aria-current="page"{% endif %}>Pedidos</a><a href="{% url 'module' 'notas-fiscais' %}" {% if active == 'notas-fiscais' %}aria-current="page"{% endif %}>Emissão de NF-e</a></div>
+    </details>
+    <details class="sidebar-group" {% if active == 'cadastros' or active == 'clientes' %}open{% endif %}>
+      <summary class="nav-link {% if active == 'cadastros' or active == 'clientes' %}active{% endif %}">{% include 'icons.html' with icon='notebook' %}<span>Cadastros</span>{% include 'icons.html' with icon='chevron' %}</summary>
+      <div class="sidebar-submenu"><a href="{% url 'customer_list' %}" {% if active == 'clientes' %}aria-current="page"{% endif %}>Clientes</a><a href="{% url 'module' 'cadastros' %}" {% if active == 'cadastros' %}aria-current="page"{% endif %}>Central de cadastros</a></div>
+    </details>
+    <a class="nav-link {% if active == 'financeiro' %}active{% endif %}" href="{% url 'module' 'financeiro' %}">{% include 'icons.html' with icon='finance' %}<span>Gestão financeira</span><small>Em breve</small></a>
+    <a class="nav-link {% if active == 'compras' %}active{% endif %}" href="{% url 'module' 'compras' %}">{% include 'icons.html' with icon='cart' %}<span>Gestão de compras</span><small>Em breve</small></a>
+    <a class="nav-link {% if active == 'estoque' %}active{% endif %}" href="{% url 'module' 'estoque' %}">{% include 'icons.html' with icon='boxes' %}<span>Gestão de Estoque</span><small>Em breve</small></a>
+    <a class="nav-link {% if active == 'visao-360' %}active{% endif %}" href="{% url 'module' 'visao-360' %}">{% include 'icons.html' with icon='orbit' %}<span>Visão 360°</span></a>
+  </nav>
+  <nav class="sidebar-footer-nav" aria-label="Relatórios e configurações">
+    <a class="nav-link {% if active == 'relatorios' %}active{% endif %}" href="{% url 'module' 'relatorios' %}">{% include 'icons.html' with icon='chart' %}<span>Relatórios</span></a>
+    <a class="nav-link {% if active == 'configuracoes' %}active{% endif %}" href="{% url 'module' 'configuracoes' %}">{% include 'icons.html' with icon='settings' %}<span>Configurações</span></a>
+  </nav>
+</aside>
+
+
+

@@ -1,0 +1,33 @@
+from django.contrib import admin
+from django.urls import path
+from apps.core import views
+from django.contrib.auth.views import LogoutView
+from apps.core import order_views
+from apps.core import customer_views, customer_lookups
+from apps.core import customer_import
+
+from md21_bridge import views as md21_views
+
+urlpatterns = [
+    path('md21/entrar/', md21_views.enter, name='md21_enter'),
+    path('md21/', md21_views.portal, name='md21_portal'),
+    path('clientes/importar/', customer_import.customer_import, name='customer_import'),
+    path('clientes/modelo/', customer_import.customer_template, name='customer_template'),
+    path('clientes/', customer_views.customer_list, name='customer_list'),
+    path('clientes/novo/', customer_views.customer_edit, name='customer_create'),
+    path('clientes/consulta/', customer_lookups.lookup, name='customer_lookup'),
+    path('clientes/excluir/', customer_views.customer_delete, name='customer_bulk_delete'),
+    path('clientes/<int:pk>/', customer_views.customer_edit, name='customer_edit'),
+    path('clientes/<int:pk>/visao-360/', customer_views.customer_detail, name='customer_detail'),
+    path('clientes/<int:pk>/excluir/', customer_views.customer_delete, name='customer_delete'),
+    path('pedidos/', order_views.order_list, name='order_list'),
+    path('pedidos/novo/', order_views.order_edit, name='order_create'),
+    path('pedidos/<int:pk>/', order_views.order_edit, name='order_edit'),
+    path('login/', views.AccountLoginView.as_view(), name='login'),
+    path('sair/', LogoutView.as_view(), name='logout'),
+    path('', views.companies, name='companies'),
+    path('empresas/nova/', views.company_create, name='company_create'),
+    path('inicio/', views.dashboard, name='dashboard'),
+    path('modulos/<slug:slug>/', views.module, name='module'),
+    path('admin/', admin.site.urls),
+]
