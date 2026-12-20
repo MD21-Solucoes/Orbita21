@@ -1,0 +1,2 @@
+mozilla-django-oidc==4.0.1
+PyJWT[crypto]==2.10.1

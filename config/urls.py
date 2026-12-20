@@ -1,5 +1,6 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from apps.core import views
 from django.contrib.auth.views import LogoutView
 from apps.core import order_views
@@ -31,3 +32,6 @@ urlpatterns = [
     path('modulos/<slug:slug>/', views.module, name='module'),
     path('admin/', admin.site.urls),
 ]
+
+if settings.MD21_SSO_ENABLED:
+    urlpatterns += [path('sso/', include('md21_sso.urls'))]

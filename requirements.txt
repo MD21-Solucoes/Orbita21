@@ -2,3 +2,5 @@ Django==5.2.20
 openpyxl==3.1.5
 psycopg[binary]==3.3.4
 gunicorn==23.0.0
+mozilla-django-oidc==4.0.1
+PyJWT[crypto]==2.10.1

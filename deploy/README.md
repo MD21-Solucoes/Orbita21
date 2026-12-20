@@ -19,3 +19,10 @@ Execute `sh deploy/backup.sh` diariamente e antes de atualizações. Mantenha um
 O login de produção é próprio do Órbita. O portal MD21 local não é publicado por essa instalação. A seleção de empresas ainda não implementa autorização individual: nesta etapa, disponibilize apenas às contas já confiáveis, sem abrir cadastro público.
 
 Backup schedule: install `deploy/orbita21.cron` as `/etc/cron.d/orbita21` for daily backups at 03:15 server time. Checks W005 and W021 are expected: HSTS is enabled for this host, without includeSubDomains or preload.
+
+
+## Acesso unico MD21
+
+O receptor OpenID Connect esta em `md21_sso/`. A producao usa `MD21_SSO_ENABLED=True`, `MD21_ISSUER=https://app.md21.com.br/o`, `MD21_PORTAL_URL=https://app.md21.com.br/portal/`, `MD21_CLIENT_ID` e `MD21_CLIENT_SECRET` no ambiente privado do servidor. A conta central e vinculada explicitamente pelo comando `link_md21_identity`; usuarios nao sao criados nem associados por e-mail. O login local e as permissoes existentes permanecem disponiveis.
+
+Instale `deploy/nginx-sso-logging.conf` em `/etc/nginx/conf.d/md21-sso-logging.conf` antes de usar o virtual host atualizado: os callbacks mantem logs sem gravar codigos de autorizacao.
