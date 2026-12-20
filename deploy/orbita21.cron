@@ -1,0 +1,1 @@
+15 3 * * * root /bin/sh /opt/orbita21/deploy/backup.sh >> /opt/orbita21/backups/backup.log 2>&1

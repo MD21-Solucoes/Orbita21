@@ -7,3 +7,5 @@
 *.log
 shared
 backups
+.private
+migration

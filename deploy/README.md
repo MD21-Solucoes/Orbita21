@@ -17,3 +17,5 @@ Migração local: faça uma cópia consistente com a API backup do SQLite; expor
 Execute `sh deploy/backup.sh` diariamente e antes de atualizações. Mantenha uma cópia fora da VPS. Nunca execute `docker compose down -v` nem limpezas globais. Para atualizar use build, migrate, collectstatic e up apenas neste projeto.
 
 O login de produção é próprio do Órbita. O portal MD21 local não é publicado por essa instalação. A seleção de empresas ainda não implementa autorização individual: nesta etapa, disponibilize apenas às contas já confiáveis, sem abrir cadastro público.
+
+Backup schedule: install `deploy/orbita21.cron` as `/etc/cron.d/orbita21` for daily backups at 03:15 server time. Checks W005 and W021 are expected: HSTS is enabled for this host, without includeSubDomains or preload.
