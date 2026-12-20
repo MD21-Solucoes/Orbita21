@@ -12,3 +12,7 @@ staticfiles/
 .env.*
 !.env.example
 media/
+
+shared/
+backups/
+.private/

@@ -1,0 +1,42 @@
+name: orbita21
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orbita21
+      POSTGRES_USER: orbita21
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set database password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbita21 -d orbita21"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  web:
+    build: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.production
+      DJANGO_DEBUG: "False"
+      POSTGRES_DB: orbita21
+      POSTGRES_USER: orbita21
+      POSTGRES_HOST: db
+    ports:
+      - "127.0.0.1:8022:8000"
+    volumes:
+      - ../shared/staticfiles:/app/staticfiles
+      - cache:/app/.cache
+    depends_on:
+      db: {condition: service_healthy}
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  database:
+  cache:
