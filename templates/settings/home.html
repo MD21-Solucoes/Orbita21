@@ -1,8 +1,16 @@
 {% extends 'base.html' %}{% load static %}
 {% block body_class %}orders-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=settings-cards-2">{% endblock %}
 {% block title %}Configurações | Órbita 21{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">SISTEMA</span><h1>Configurações</h1><p>Personalize os parâmetros da empresa {{ company.name }}.</p></div></div>
-<div class="settings-grid"><a class="settings-module" href="{% url 'commercial_settings' %}"><span class="settings-module-icon">{% include 'icons.html' with icon='invoice' %}</span><h2>Parâmetros da gestão comercial</h2><p>Configure as colunas e a organização do Kanban de pedidos.</p><strong>Acessar parâmetros →</strong></a></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Cadastros do sistema</h1><p>Configure as listas auxiliares usadas nos clientes e nas rotinas comerciais.</p></div></div>
+<div class="settings-card-grid">
+{% for card in cards %}
+{% if card.url %}<a class="settings-card" href="{{ card.url }}">{% else %}<article class="settings-card settings-card-planned" aria-label="{{ card.title }} — Em breve">{% endif %}
+<span class="settings-card-icon"><img src="{% static 'images/settings-'|add:card.icon|add:'.png' %}" alt="" width="40" height="40"></span>
+<span class="settings-card-copy"><strong>{{ card.title }}</strong><em>{{ card.subtitle }}</em>{% if not card.url %}<small>Em breve</small>{% endif %}</span>
+{% if card.url %}<span class="settings-card-arrow" aria-hidden="true">↗</span>{% endif %}
+{% if card.url %}</a>{% else %}</article>{% endif %}
+{% endfor %}
+</div>
 {% endblock %}

@@ -6,6 +6,7 @@ from django.db.models import Q,Count
 from django.db.models.deletion import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404,redirect,render
+from django.urls import reverse
 from django.views.decorators.http import require_GET,require_POST,require_http_methods
 from .models import Company,Order,OrderKanbanColumn
 from .kanban_forms import ColumnForm
@@ -16,7 +17,16 @@ from .views import selected,context
 def settings_home(request):
     company=selected(request)
     if not company:return redirect('companies')
-    return render(request,'settings/home.html',context(company,active='configuracoes'))
+    cards=[
+        {'title':'Grupos','icon':'grupo','subtitle':'Grupos de clientes'},
+        {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor'},
+        {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
+        {'title':'Negociações','icon':'negociacao','subtitle':'Cadastro de concorrentes'},
+        {'title':'Projetos','icon':'projetos','subtitle':'Papéis dos envolvidos'},
+        {'title':'Propostas','icon':'propostas','subtitle':'Numeração e condições de pagamento'},
+        {'title':'Parâmetro','icon':'parametro','subtitle':'Parâmetros da gestão comercial','url':reverse('commercial_settings')},
+    ]
+    return render(request,'settings/home.html',context(company,active='configuracoes',cards=cards))
 
 @login_required
 @require_GET

@@ -1,1 +1,81 @@
 .kanban-actions{display:flex;gap:10px;flex-wrap:wrap}.kanban-filter{flex-wrap:wrap}.kanban-filter>select{border:1px solid #d7e4f6;border-radius:10px;padding:10px;background:#fff;color:#193555;max-width:100%}.order-kanban-summary{display:flex;gap:18px;justify-content:space-between;margin:22px 0;color:#526e91;font-size:14px}.order-kanban-summary strong{color:#193555}.order-kanban-board{display:flex;gap:18px;overflow-x:auto;padding:18px 3px 24px;align-items:flex-start;min-height:340px}.order-kanban-lane{flex:0 0 300px;max-width:calc(100vw - 42px);background:#edf2f8;border:1px solid #dce5f0;border-radius:14px;padding:14px;min-height:300px;transition:border-color .15s,background .15s}.order-kanban-lane>header{display:flex;align-items:center;justify-content:space-between;gap:12px}.order-kanban-lane h2{font-size:16px;font-weight:750;letter-spacing:0;overflow-wrap:anywhere}.order-kanban-lane>header>span{background:#fff;padding:5px 9px;border-radius:8px;font-size:12px;color:#627998}.order-kanban-lane-total{display:block;font-size:12px;color:#7a8ea8;padding:12px 0}.order-kanban-cards{display:grid;gap:12px;min-height:150px}.order-kanban-card{background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:15px;box-shadow:0 5px 12px #17334d05;overflow-wrap:anywhere;cursor:grab}.order-kanban-card:focus-visible{outline:3px solid #d6ae59;outline-offset:2px}.order-kanban-card h3{font-size:15px;line-height:1.45;margin:10px 0;color:#193555}.order-kanban-code{font-size:11px;color:#9c772c;font-weight:700}.order-kanban-amount{display:block;font-size:17px;margin:8px 0 12px;color:#193555}.order-kanban-status{display:inline-block;padding:4px 8px;background:#f4efdf;border-radius:6px;color:#957029;font-size:10px}.order-kanban-card p,.order-kanban-card>small{display:block;font-size:11px;color:#75859a;line-height:1.6;margin-top:9px}.order-kanban-empty{font-size:12px;color:#7b8da5;line-height:1.5;margin:20px 0}.order-kanban-move{margin-top:14px;padding-top:12px;border-top:1px solid #edf1f7}.order-kanban-move label{display:block;font-size:10px;color:#7a8da6;margin-bottom:6px}.order-kanban-move>div{display:flex;gap:7px}.order-kanban-move select{min-width:0;flex:1;border:1px solid #d7e4f6;border-radius:8px;padding:8px;font:inherit;font-size:11px;color:#193555;background:#fff}.order-kanban-move button{font-size:11px;padding:6px 10px;min-height:34px}.is-dragging{opacity:.5}.is-drop-target{background:#fff6dd;border-color:#cda848}.order-kanban-board[aria-busy=true]{opacity:.7;pointer-events:none}.kanban-message{padding:15px 18px;border:1px solid #e4d6b5;background:#fff9ec;color:#876b35;font-size:13px;border-radius:10px;margin:14px 0;line-height:1.6}.kanban-message a{text-decoration:underline}.kanban-message.is-error{border-color:#eac6c5;background:#fff3f3;color:#a64442}.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),360px));gap:22px}.settings-module{display:block;padding:28px;background:#fff;border:1px solid #dae4f2;border-radius:16px;box-shadow:0 10px 35px #20487808}.settings-module:hover{border-color:#c9a866}.settings-module h2{font-size:20px;line-height:1.4;letter-spacing:0;margin:16px 0 12px}.settings-module p{font-size:13px;color:#7b8da5;line-height:1.7}.settings-module strong{display:block;font-size:12px;color:#a47c2e;margin-top:24px}.settings-module-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:12px;background:#faf1dd;color:#b28a31}.settings-module-icon svg{width:27px;height:27px}.kanban-column-form{max-width:620px}.kanban-column-form h2{margin-bottom:14px}.kanban-column-form>p{font-size:14px;line-height:1.6;color:#69809e}@media(max-width:700px){.orders-header{flex-wrap:wrap}.orders-panel-heading{flex-wrap:wrap}.kanban-filter>label{flex-basis:100%}.order-kanban-lane{flex-basis:280px}.kanban-actions{gap:8px}}@media(prefers-reduced-motion:reduce){.order-kanban-lane{transition:none}}
+
+.settings-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.settings-card {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 42px 1fr 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #dce7f5;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 16px 36px rgba(47, 72, 109, 0.07);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+a.settings-card:hover {
+  transform: translateY(-2px);
+  border-color: #D3AF37;
+  box-shadow: 0 20px 42px rgba(47, 72, 109, 0.12);
+}
+
+.settings-card-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.settings-card-icon img {
+  max-width: 40px;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+.settings-card-icon svg {
+  width: 36px;
+  height: 36px;
+  color: #102b4d;
+  stroke-width: 2;
+}
+
+.settings-card-copy strong,
+.settings-card-copy span,
+.settings-card-copy em {
+  display: block;
+}
+
+.settings-card > svg {
+  width: 16px;
+  height: 16px;
+  color: #D3AF37;
+}
+
+.settings-card-copy strong {
+  color: #102748;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.settings-card-copy em {
+  margin-top: 12px;
+  color: #0b68ff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+
+.settings-card-copy{min-width:0;overflow-wrap:anywhere}.settings-card-copy small{display:block;font-size:10px;color:#8795a9;margin-top:7px}.settings-card-arrow{color:#d3af37;font-size:18px}.settings-card-planned{grid-template-columns:42px 1fr}.settings-card-grid{align-items:stretch}.settings-card{min-height:88px}
+@media(max-width:1100px){.settings-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.settings-card-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.settings-card{transition:none}}
