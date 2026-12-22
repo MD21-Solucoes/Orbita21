@@ -28,8 +28,8 @@ class WorkspaceTests(TestCase):
         self.assertContains(home, 'Visão 360°')
         self.assertContains(home, 'Módulo futuro', count=3)
         self.assertContains(home, 'class="home-focus"')
-        self.assertRedirects(self.client.get(reverse('module', args=['comercial'])), reverse('order_list'))
-        for slug in ['financeiro', 'compras', 'estoque', 'visao-360', 'notas-fiscais', 'contas-pagar', 'contas-receber', 'fluxo-caixa', 'cadastros', 'relatorios', 'configuracoes']:
+        self.assertRedirects(self.client.get(reverse('module', args=['comercial'])), reverse('order_kanban'))
+        for slug in ['financeiro', 'compras', 'estoque', 'visao-360', 'notas-fiscais', 'contas-pagar', 'contas-receber', 'fluxo-caixa', 'cadastros', 'relatorios']:
             self.assertContains(self.client.get(reverse('module', args=[slug])), 'Módulo em estruturação')
         other = Company.objects.create(name='Outra empresa')
         self.client.post(reverse('companies'), {'company_id': other.pk})

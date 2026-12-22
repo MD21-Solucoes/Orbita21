@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=1">{% endblock %}
+{% block title %}Configurações | Órbita 21{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">SISTEMA</span><h1>Configurações</h1><p>Personalize os parâmetros da empresa {{ company.name }}.</p></div></div>
+<div class="settings-grid"><a class="settings-module" href="{% url 'commercial_settings' %}"><span class="settings-module-icon">{% include 'icons.html' with icon='invoice' %}</span><h2>Parâmetros da gestão comercial</h2><p>Configure as colunas e a organização do Kanban de pedidos.</p><strong>Acessar parâmetros →</strong></a></div>
+{% endblock %}

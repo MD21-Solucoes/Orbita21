@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
-from .models import Order, OrderItem
+from .models import Order, OrderItem, Company, OrderKanbanColumn
 from .order_forms import OrderForm, OrderItems
 from .views import selected, context
 
@@ -31,6 +31,7 @@ def order_edit(request, pk=None):
     if not company:
         return redirect('companies')
     with transaction.atomic():
+        company = Company.objects.select_for_update().get(pk=company.pk)
         order = get_object_or_404(Order.objects.select_for_update().filter(company=company), pk=pk) if pk else Order(company=company)
         form = OrderForm(request.POST if request.method == 'POST' else None, instance=order)
         sets = {kind: OrderItems(request.POST if request.method == 'POST' else None, instance=order, prefix=kind, queryset=order.items.filter(kind=kind) if order.pk else OrderItem.objects.none()) for kind in ['product', 'service']}
@@ -51,6 +52,8 @@ def order_edit(request, pk=None):
                     order.products_total = totals['product']
                     order.services_total = totals['service']
                     order.total = total
+                    if not order.pk:
+                        order.kanban_column = OrderKanbanColumn.objects.filter(company=company).first()
                     order.save()
                     for kind, formset in sets.items():
                         formset.instance = order

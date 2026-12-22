@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=1">{% endblock %}
+{% block title %}Excluir coluna | Órbita 21{% endblock %}
+{% block content %}<div class="orders-header"><div><span class="orders-eyebrow">KANBAN DE PEDIDOS</span><h1>Excluir coluna</h1></div></div><section class="orders-card kanban-column-form"><h2>{{ column.name }}</h2>{% if order_count %}<p>Esta coluna possui {{ order_count }} pedido{{ order_count|pluralize:'s' }}. Mova os pedidos para outra coluna antes de excluí-la.</p><div class="orders-form-actions"><a class="orders-button" href="{% url 'commercial_settings' %}">Voltar</a></div>{% else %}<p>Deseja excluir esta coluna vazia? Os pedidos serão preservados.</p><form method="post">{% csrf_token %}<div class="orders-form-actions"><a class="orders-button" href="{% url 'commercial_settings' %}">Cancelar</a><button class="orders-button dark" type="submit">Confirmar exclusão</button></div></form>{% endif %}</section>{% endblock %}

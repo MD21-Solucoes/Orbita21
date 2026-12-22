@@ -78,3 +78,10 @@ No ambiente integrado, mantenha `PORTAL21/` ao lado de `ORBITA21/`. Acesse o por
 Testes da integra??o: `.venv\Scripts\python manage.py test md21_bridge.test_receiver`.
 
 O Git n?o inclui bancos SQLite, arquivos `.env`, ambiente virtual, caches ou logs. Ap?s clonar, instale `requirements.txt`, execute as migra??es e crie seu pr?prio usu?rio administrativo conforme as instru??es acima.
+
+
+## Kanban de pedidos
+
+Gestão comercial abre `/pedidos/kanban/`. Todos os pedidos da empresa selecionada aparecem no quadro, com busca e filtro por situação. A lista continua disponível pelo botão Ver lista.
+
+Em Configurações → Parâmetros da gestão comercial, crie, renomeie e ordene as colunas. A primeira coluna criada recebe os pedidos existentes sem coluna; novos pedidos entram na primeira coluna configurada. Sem configuração, o quadro mostra Sem coluna. Arraste um card ou escolha a coluna e clique em Mover. A movimentação preserva a situação comercial e os valores do pedido. Somente colunas vazias podem ser excluídas.

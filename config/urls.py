@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 from apps.core import views
 from django.contrib.auth.views import LogoutView
-from apps.core import order_views
+from apps.core import order_views, kanban_views
 from apps.core import customer_views, customer_lookups
 from apps.core import customer_import
 
@@ -21,6 +21,13 @@ urlpatterns = [
     path('clientes/<int:pk>/', customer_views.customer_edit, name='customer_edit'),
     path('clientes/<int:pk>/visao-360/', customer_views.customer_detail, name='customer_detail'),
     path('clientes/<int:pk>/excluir/', customer_views.customer_delete, name='customer_delete'),
+    path('configuracoes/', kanban_views.settings_home, name='settings_home'),
+    path('configuracoes/gestao-comercial/', kanban_views.commercial_settings, name='commercial_settings'),
+    path('configuracoes/gestao-comercial/colunas/nova/', kanban_views.column_edit, name='column_create'),
+    path('configuracoes/gestao-comercial/colunas/<int:pk>/', kanban_views.column_edit, name='column_edit'),
+    path('configuracoes/gestao-comercial/colunas/<int:pk>/excluir/', kanban_views.column_delete, name='column_delete'),
+    path('pedidos/kanban/', kanban_views.order_kanban, name='order_kanban'),
+    path('pedidos/<int:pk>/mover/', kanban_views.order_move, name='order_move'),
     path('pedidos/', order_views.order_list, name='order_list'),
     path('pedidos/novo/', order_views.order_edit, name='order_create'),
     path('pedidos/<int:pk>/', order_views.order_edit, name='order_edit'),

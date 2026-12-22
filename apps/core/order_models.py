@@ -2,6 +2,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.core.exceptions import ValidationError
 
 
 def order_code():
@@ -15,6 +16,7 @@ class Order(models.Model):
         CANCELED = 'canceled', 'Cancelado'
 
     company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='orders')
+    kanban_column = models.ForeignKey('core.OrderKanbanColumn',on_delete=models.PROTECT,null=True,blank=True,related_name='orders',verbose_name='Coluna do Kanban')
     code = models.CharField(max_length=20, default=order_code, unique=True, editable=False)
     customer_name = models.CharField('Cliente', max_length=200)
     seller = models.CharField('Vendedor', max_length=150, blank=True)
@@ -31,6 +33,11 @@ class Order(models.Model):
     total = models.DecimalField(max_digits=14, decimal_places=2, default=0, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        super().clean()
+        if self.kanban_column_id and self.kanban_column.company_id != self.company_id:
+            raise ValidationError({'kanban_column':'A coluna deve pertencer à empresa do pedido.'})
 
     class Meta:
         ordering = ['-created_at']

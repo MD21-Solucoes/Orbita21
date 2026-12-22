@@ -75,8 +75,12 @@ def module(request, slug):
     company = selected(request)
     if not company:
         return redirect('companies')
-    if slug in {'comercial', 'pedidos'}:
+    if slug == 'comercial':
+        return redirect('order_kanban')
+    if slug == 'pedidos':
         return redirect('order_list')
+    if slug == 'configuracoes':
+        return redirect('settings_home')
     if slug == 'clientes':
         return redirect('customer_list')
     item = next((item for item in MODULES if item['slug'] == slug), None)

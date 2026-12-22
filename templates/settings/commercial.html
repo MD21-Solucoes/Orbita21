@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=1">{% endblock %}
+{% block title %}Parâmetros da gestão comercial | Órbita 21{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Parâmetros da gestão comercial</h1><p>Defina as etapas do Kanban de pedidos de {{ company.name }}.</p></div><a class="orders-button" href="{% url 'settings_home' %}">Voltar às configurações</a></div>
+{% include 'settings/messages.html' %}
+<section class="orders-card"><div class="orders-panel-heading"><div><h2>Colunas do Kanban</h2><p class="orders-hint">A posição 1 é a primeira coluna do quadro. Pedidos novos entram nela automaticamente.</p></div><a class="orders-button dark" href="{% url 'column_create' %}">＋ Nova coluna</a></div>
+<div class="orders-items-scroll"><table class="orders-table"><thead><tr><th>Posição</th><th>Nome da coluna</th><th>Pedidos</th><th>Ações</th></tr></thead><tbody>{% for column in columns %}<tr><td>{{ column.position }}</td><td>{{ column.name }}</td><td>{{ column.order_count }}</td><td><div class="kanban-actions"><a class="orders-button" href="{% url 'column_edit' column.pk %}">Editar</a><a class="orders-button" href="{% url 'column_delete' column.pk %}">Excluir</a></div></td></tr>{% empty %}<tr><td colspan="4">Nenhuma coluna configurada. Crie a primeira coluna para organizar seus pedidos.</td></tr>{% endfor %}</tbody></table></div>
+<p class="orders-hint">Ao criar a primeira coluna, os pedidos sem coluna serão colocados nela. Renomear ou mudar a posição de uma coluna preserva seus pedidos. Só é possível excluir uma coluna vazia.</p></section>
+<div class="orders-form-actions"><a class="orders-button" href="{% url 'order_kanban' %}">Abrir Kanban de pedidos →</a></div>
+{% endblock %}
