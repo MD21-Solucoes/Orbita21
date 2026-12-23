@@ -31,6 +31,7 @@ services:
       - "127.0.0.1:8022:8000"
     volumes:
       - ../shared/staticfiles:/app/staticfiles
+      - ../shared/media:/app/media
       - cache:/app/.cache
     depends_on:
       db: {condition: service_healthy}

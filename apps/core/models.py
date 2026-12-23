@@ -1,4 +1,5 @@
 from django.db import models
+from .catalog_models import Product, Service
 from .order_models import Order, OrderItem
 from .commercial_settings_models import OrderSettings, PaymentCondition
 from .kanban_models import OrderKanbanColumn

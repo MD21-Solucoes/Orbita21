@@ -90,3 +90,10 @@ Em Configurações → Kan Ban, crie, renomeie e ordene as colunas. A primeira c
 Cadastros possui listas por empresa de status, tags, segmento e vendedor. Renomear status ou segmento atualiza a classificação dos clientes da mesma empresa; excluir registros em uso exige alterar os clientes vinculados primeiro. O Kan Ban permite até 10 colunas, com nome, pontuação e posição. A pontuação é informativa e não altera valores ou situação dos pedidos.
 
 O card Propostas configura a sequência e as condições de pagamento dos pedidos atuais. Novos pedidos recebem código PED-000001 (sequência por empresa), com avanço transacional ao salvar. Os códigos existentes são preservados; editar um pedido não consome número. As condições são sugestões no formulário e ficam copiadas no pedido, preservando o histórico após mudanças na configuração. O card Parâmetros centraliza os atalhos de configuração.
+
+
+## Produtos e serviços
+
+No menu Cadastros, Produtos e Serviços reproduzem os campos, as abas, a busca e a paginação do Task21. Produtos incluem foto, código, descrição, unidade, valor, família e dados fiscais; serviços incluem código, descrição, valor, família, NBS, tributação, código municipal e ISS. Os cadastros pertencem à empresa selecionada. Nenhum dado é importado automaticamente do Task21.
+
+Fotos PNG/JPEG/WEBP de até 5 MB são armazenadas no volume `shared/media` e entregues por rota autenticada por empresa. O backup inclui o banco e, quando presente, esse diretório de mídia. Os campos fiscais são cadastrais; esta etapa não acrescenta emissão de notas nem integração API.

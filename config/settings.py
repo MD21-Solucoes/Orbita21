@@ -43,3 +43,6 @@ MD21_TICKET_DATABASE = BASE_DIR.parent / 'PORTAL21' / 'tickets.sqlite3'
 # Feature-gated OpenID Connect integration. Local login remains available.
 from md21_sso.configuration import configure as configure_md21_sso
 configure_md21_sso(globals())
+
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/media/"

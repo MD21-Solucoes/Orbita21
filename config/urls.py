@@ -3,13 +3,20 @@ from django.contrib import admin
 from django.urls import include, path
 from apps.core import views
 from django.contrib.auth.views import LogoutView
-from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views
+from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views, catalog_views
 from apps.core import customer_views, customer_lookups
 from apps.core import customer_import
 
 from md21_bridge import views as md21_views
 
 urlpatterns = [
+    path('produtos/', catalog_views.product_list, name='product_list'),
+    path('produtos/novo/', catalog_views.product_form, name='product_create'),
+    path('produtos/<int:pk>/', catalog_views.product_form, name='product_edit'),
+    path('produtos/<int:pk>/foto/', catalog_views.product_image, name='product_image'),
+    path('servicos/', catalog_views.service_list, name='service_list'),
+    path('servicos/novo/', catalog_views.service_form, name='service_create'),
+    path('servicos/<int:pk>/', catalog_views.service_form, name='service_edit'),
     path('md21/entrar/', md21_views.enter, name='md21_enter'),
     path('md21/', md21_views.portal, name='md21_portal'),
     path('clientes/importar/', customer_import.customer_import, name='customer_import'),
