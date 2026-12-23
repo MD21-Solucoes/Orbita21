@@ -19,7 +19,7 @@ class GroupForm(forms.ModelForm):
         self.instance.company = company
     def clean_name(self):
         name = self.cleaned_data['name'].strip()
-        if CustomerGroup.objects.filter(company=self.company, name__iexact=name).exclude(pk=self.instance.pk).exists():
+        if any(existing.casefold() == name.casefold() for existing in CustomerGroup.objects.filter(company=self.company).exclude(pk=self.instance.pk).values_list('name', flat=True)):
             raise forms.ValidationError('Já existe um grupo com este nome nesta empresa.')
         return name
 

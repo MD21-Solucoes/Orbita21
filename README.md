@@ -84,4 +84,9 @@ O Git n?o inclui bancos SQLite, arquivos `.env`, ambiente virtual, caches ou log
 
 Gestão comercial abre `/pedidos/kanban/`. Todos os pedidos da empresa selecionada aparecem no quadro, com busca e filtro por situação. A lista continua disponível pelo botão Ver lista.
 
-Em Configurações → Parâmetros da gestão comercial, crie, renomeie e ordene as colunas. A primeira coluna criada recebe os pedidos existentes sem coluna; novos pedidos entram na primeira coluna configurada. Sem configuração, o quadro mostra Sem coluna. Arraste um card ou escolha a coluna e clique em Mover. A movimentação preserva a situação comercial e os valores do pedido. Somente colunas vazias podem ser excluídas.
+Em Configurações → Kan Ban, crie, renomeie e ordene as colunas. A primeira coluna criada recebe os pedidos existentes sem coluna; novos pedidos entram na primeira coluna configurada. Sem configuração, o quadro mostra Sem coluna. Arraste um card ou escolha a coluna e clique em Mover. A movimentação preserva a situação comercial e os valores do pedido. Somente colunas vazias podem ser excluídas.
+
+
+Cadastros possui listas por empresa de status, tags, segmento e vendedor. Renomear status ou segmento atualiza a classificação dos clientes da mesma empresa; excluir registros em uso exige alterar os clientes vinculados primeiro. O Kan Ban permite até 10 colunas, com nome, pontuação e posição. A pontuação é informativa e não altera valores ou situação dos pedidos.
+
+O card Propostas configura a sequência e as condições de pagamento dos pedidos atuais. Novos pedidos recebem código PED-000001 (sequência por empresa), com avanço transacional ao salvar. Os códigos existentes são preservados; editar um pedido não consome número. As condições são sugestões no formulário e ficam copiadas no pedido, preservando o histórico após mudanças na configuração. O card Parâmetros centraliza os atalhos de configuração.

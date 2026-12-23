@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=registrations-4">{% endblock %}
+{% block title %}{{ title|default:'Kan Ban' }} | Configurações{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Excluir cadastro — {{ title }}</h1></div></div><section class="orders-card kanban-column-form"><h2>{{ item.name }}</h2>{% if used %}<p>Este cadastro está em uso. Altere os clientes vinculados antes de excluir.</p><div class="orders-form-actions"><a class="orders-button" href="{% url 'settings_registration' kind %}">Voltar</a></div>{% else %}<p>Deseja excluir este cadastro?</p><form method="post">{% csrf_token %}<div class="orders-form-actions"><a class="orders-button" href="{% url 'settings_registration' kind %}">Cancelar</a><button class="orders-button group-delete" type="submit">Confirmar exclusão</button></div></form>{% endif %}</section>{% endblock %}

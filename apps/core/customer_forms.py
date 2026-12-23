@@ -1,10 +1,11 @@
 import re
 from django import forms
 from django.forms import inlineformset_factory, BaseInlineFormSet
-from .models import Customer, Contact, CustomerGroup, CustomerTag, Salesperson
+from .models import Customer, Contact, CustomerGroup, CustomerTag, Salesperson, CustomerStatus, CustomerSegment
 
 
 class CustomerForm(forms.ModelForm):
+    status = forms.ChoiceField(label="Status")
     salesperson = forms.CharField(label='Vendedor responsável', max_length=150, required=False, widget=forms.TextInput(attrs={'list': 'salesperson-options'}))
     group = forms.CharField(label='Grupo', max_length=120, required=False, widget=forms.TextInput(attrs={'list': 'group-options'}))
     tags = forms.CharField(label='Tags', max_length=1000, required=False, help_text='Separe as tags por vírgula.')
@@ -14,6 +15,12 @@ class CustomerForm(forms.ModelForm):
         widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'latitude': forms.NumberInput(attrs={'step': '0.000001'}), 'longitude': forms.NumberInput(attrs={'step': '0.000001'}), 'segment': forms.TextInput(attrs={'list': 'segment-options'})}
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
+        names = list(CustomerStatus.objects.filter(company=company).values_list('name', flat=True))
+        if not names:
+            names = ['Lead', 'Ativo', 'Inativo']
+        if self.instance.pk and self.instance.status not in names:
+            names.append(self.instance.status)
+        self.fields['status'].choices = [(name, name) for name in names]
         self.company = company
         self.instance.company = company
         if self.instance.pk:
@@ -50,6 +57,8 @@ class CustomerForm(forms.ModelForm):
             value = self.cleaned_data.get(field)
             setattr(customer, field, model.objects.get_or_create(company=self.company, name=value)[0] if value else None)
         if commit:
+            if customer.segment:
+                CustomerSegment.objects.get_or_create(company=self.company,name=customer.segment)
             customer.save()
             customer.tags.set([CustomerTag.objects.get_or_create(company=self.company, name=name)[0] for name in self.cleaned_data.get('tags', [])])
         return customer

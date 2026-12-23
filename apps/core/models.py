@@ -1,7 +1,8 @@
 from django.db import models
 from .order_models import Order, OrderItem
+from .commercial_settings_models import OrderSettings, PaymentCondition
 from .kanban_models import OrderKanbanColumn
-from .customer_models import Customer, Contact, CustomerGroup, CustomerTag, Salesperson
+from .customer_models import Customer, Contact, CustomerGroup, CustomerTag, Salesperson, CustomerStatus, CustomerSegment
 
 
 class Company(models.Model):

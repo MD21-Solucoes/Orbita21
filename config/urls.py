@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 from apps.core import views
 from django.contrib.auth.views import LogoutView
-from apps.core import order_views, kanban_views, group_views
+from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views
 from apps.core import customer_views, customer_lookups
 from apps.core import customer_import
 
@@ -21,6 +21,14 @@ urlpatterns = [
     path('clientes/<int:pk>/', customer_views.customer_edit, name='customer_edit'),
     path('clientes/<int:pk>/visao-360/', customer_views.customer_detail, name='customer_detail'),
     path('clientes/<int:pk>/excluir/', customer_views.customer_delete, name='customer_delete'),
+    path('configuracoes/propostas/', proposal_settings_views.proposals, name='settings_proposals'),
+    path('configuracoes/propostas/condicoes/<int:pk>/', proposal_settings_views.proposals, name='settings_payment_edit'),
+    path('configuracoes/propostas/condicoes/<int:pk>/excluir/', proposal_settings_views.condition_delete, name='settings_payment_delete'),
+    path('configuracoes/cadastros/', registration_views.registrations, name='settings_registrations'),
+    path('configuracoes/cadastros/<str:kind>/', registration_views.registration, name='settings_registration'),
+    path('configuracoes/cadastros/<str:kind>/<int:pk>/', registration_views.registration, name='settings_registration_edit'),
+    path('configuracoes/cadastros/<str:kind>/<int:pk>/excluir/', registration_views.registration_delete, name='settings_registration_delete'),
+    path('configuracoes/parametros/', registration_views.parameters, name='settings_parameters'),
     path('configuracoes/grupos/', group_views.groups, name='settings_groups'),
     path('configuracoes/grupos/<int:pk>/', group_views.groups, name='settings_group_edit'),
     path('configuracoes/grupos/<int:pk>/excluir/', group_views.group_delete, name='settings_group_delete'),

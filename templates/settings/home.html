@@ -1,9 +1,9 @@
 {% extends 'base.html' %}{% load static %}
 {% block body_class %}orders-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=settings-cards-2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=registrations-4">{% endblock %}
 {% block title %}Configurações | Órbita 21{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Cadastros do sistema</h1><p>Configure as listas auxiliares usadas nos clientes e nas rotinas comerciais.</p></div></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>{{ page_title|default:"Cadastros do sistema" }}</h1><p>Configure as listas auxiliares usadas nos clientes e nas rotinas comerciais.</p></div>{% if back_url %}<a class="orders-button" href="{{ back_url }}">← Voltar</a>{% endif %}</div>
 <div class="settings-card-grid">
 {% for card in cards %}
 {% if card.url %}<a class="settings-card" href="{{ card.url }}">{% else %}<article class="settings-card settings-card-planned" aria-label="{{ card.title }} — Em breve">{% endif %}

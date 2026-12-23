@@ -59,6 +59,8 @@ def company_create(request):
     form = CompanyForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         company = form.save()
+        from .models import CustomerStatus
+        CustomerStatus.objects.bulk_create([CustomerStatus(company=company,name=name) for name in ['Lead','Ativo','Inativo']])
         request.session['company_id'] = company.pk
         return redirect('dashboard')
     return render(request, 'company_form.html', {'form': form})

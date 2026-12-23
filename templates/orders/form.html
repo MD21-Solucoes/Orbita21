@@ -4,6 +4,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=20261217">{% endblock %}
 {% block content %}
 <div class="orders-header"><div><span class="orders-eyebrow">PEDIDOS</span><h1>{% if order.pk %}Pedido {{ order.code }}{% else %}Incluir pedido{% endif %}</h1></div><a class="orders-button" href="{% url 'order_list' %}">Voltar</a></div>
+<datalist id="payment-condition-options">{% for condition in payment_conditions %}<option value="{{ condition.name }}">{% endfor %}</datalist>
 <form method="post" data-order-form>{% csrf_token %}
   {% for message in messages %}<div class="orders-success" role="status">{{ message }}</div>{% endfor %}
   {% if form.errors or products.errors or services.errors or products.non_form_errors or services.non_form_errors %}<div class="orders-error" role="alert">Revise os campos indicados antes de salvar.{{ form.non_field_errors }}{{ products.non_form_errors }}{{ services.non_form_errors }}</div>{% endif %}

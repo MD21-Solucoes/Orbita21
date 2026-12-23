@@ -8,7 +8,7 @@ from django.db.models.functions import Replace
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
-from .models import Customer, CustomerGroup, CustomerTag, Salesperson
+from .models import Company, Customer, CustomerGroup, CustomerTag, Salesperson, CustomerStatus, CustomerSegment
 from .customer_forms import CustomerForm, Contacts
 from .views import context, selected
 
@@ -46,7 +46,10 @@ def customer_list(request):
 
 
 def options(company):
-    return {'segments': Customer.objects.filter(company=company).exclude(segment='').values_list('segment', flat=True).distinct().order_by('segment'), 'salespeople': Salesperson.objects.filter(company=company).order_by('name'), 'groups': CustomerGroup.objects.filter(company=company).order_by('name'), 'tags': CustomerTag.objects.filter(company=company).order_by('name'), 'statuses': Customer._meta.get_field('status').choices}
+    segments = sorted(set(CustomerSegment.objects.filter(company=company).values_list('name', flat=True)) | set(Customer.objects.filter(company=company).exclude(segment='').values_list('segment', flat=True)))
+    statuses = sorted(set(CustomerStatus.objects.filter(company=company).values_list('name', flat=True)) | set(Customer.objects.filter(company=company).values_list('status', flat=True))) or ['Lead', 'Ativo', 'Inativo']
+    return {'segments': segments, 'salespeople': Salesperson.objects.filter(company=company).order_by('name'), 'groups': CustomerGroup.objects.filter(company=company).order_by('name'), 'tags': CustomerTag.objects.filter(company=company).order_by('name'), 'statuses': [(name, name) for name in statuses]}
+
 
 
 @login_required
@@ -56,6 +59,8 @@ def customer_edit(request, pk=None):
     if not company:
         return redirect('companies')
     with transaction.atomic():
+        if request.method == "POST":
+            Company.objects.select_for_update().get(pk=company.pk)
         customer = get_object_or_404(Customer.objects.select_for_update().filter(company=company), pk=pk) if pk else Customer(company=company)
         data = request.POST if request.method == 'POST' else None
         form = CustomerForm(data, instance=customer, company=company)

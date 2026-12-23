@@ -1,7 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.core.exceptions import ValidationError
 
 
@@ -17,7 +17,8 @@ class Order(models.Model):
 
     company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='orders')
     kanban_column = models.ForeignKey('core.OrderKanbanColumn',on_delete=models.PROTECT,null=True,blank=True,related_name='orders',verbose_name='Coluna do Kanban')
-    code = models.CharField(max_length=20, default=order_code, unique=True, editable=False)
+    code = models.CharField(max_length=20, default=order_code, editable=False)
+    number = models.PositiveBigIntegerField('Número sequencial', null=True, blank=True, editable=False)
     customer_name = models.CharField('Cliente', max_length=200)
     seller = models.CharField('Vendedor', max_length=150, blank=True)
     project = models.CharField('Projeto (opcional)', max_length=200, blank=True)
@@ -34,6 +35,25 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.number is None and self.company_id:
+            from .models import Company, OrderSettings
+            with transaction.atomic():
+                Company.objects.select_for_update().get(pk=self.company_id)
+                settings, _ = OrderSettings.objects.get_or_create(company_id=self.company_id)
+                number = settings.next_number
+                while Order.objects.filter(company_id=self.company_id).filter(models.Q(number=number) | models.Q(code=f'PED-{number:06d}')).exists():
+                    number += 1
+                if number > 2147483647:
+                    raise ValidationError('A sequência de pedidos atingiu o limite permitido.')
+                self.number = number
+                self.code = f'PED-{number:06d}'
+                super().save(*args, **kwargs)
+                settings.next_number = number + 1
+                settings.save(update_fields=['next_number'])
+            return
+        super().save(*args, **kwargs)
+
     def clean(self):
         super().clean()
         if self.kanban_column_id and self.kanban_column.company_id != self.company_id:
@@ -41,6 +61,7 @@ class Order(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['company','code'], name='order_company_code'), models.UniqueConstraint(fields=['company','number'], condition=models.Q(number__isnull=False), name='order_company_number')]
         verbose_name = 'Pedido'
         verbose_name_plural = 'Pedidos'
 

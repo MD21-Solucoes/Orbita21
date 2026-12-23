@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.core.exceptions import ValidationError
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -6,7 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
-from .models import Order, OrderItem, Company, OrderKanbanColumn
+from .models import Order, OrderItem, Company, OrderKanbanColumn, PaymentCondition
 from .order_forms import OrderForm, OrderItems
 from .views import selected, context
 
@@ -54,16 +55,20 @@ def order_edit(request, pk=None):
                     order.total = total
                     if not order.pk:
                         order.kanban_column = OrderKanbanColumn.objects.filter(company=company).first()
-                    order.save()
-                    for kind, formset in sets.items():
-                        formset.instance = order
-                        items = formset.save(commit=False)
-                        for item in formset.deleted_objects:
-                            item.delete()
-                        for item in items:
-                            item.kind = kind
-                            item.order = order
-                            item.save()
-                    messages.success(request, 'Pedido salvo com sucesso.')
-                    return redirect('order_edit', pk=order.pk)
-        return render(request, 'orders/form.html', context(company, active='pedidos', order=order, form=form, products=sets['product'], services=sets['service'], item_sets=[('product', sets['product']), ('service', sets['service'])]))
+                    try:
+                        order.save()
+                    except ValidationError as exc:
+                        form.add_error(None, exc)
+                    else:
+                        for kind, formset in sets.items():
+                            formset.instance = order
+                            items = formset.save(commit=False)
+                            for item in formset.deleted_objects:
+                                item.delete()
+                            for item in items:
+                                item.kind = kind
+                                item.order = order
+                                item.save()
+                        messages.success(request, 'Pedido salvo com sucesso.')
+                        return redirect('order_edit', pk=order.pk)
+        return render(request, 'orders/form.html', context(company, active='pedidos', order=order, form=form, products=sets['product'], services=sets['service'], item_sets=[('product', sets['product']), ('service', sets['service'])], payment_conditions=PaymentCondition.objects.filter(company=company)))

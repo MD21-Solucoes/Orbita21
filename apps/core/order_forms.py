@@ -1,9 +1,13 @@
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PaymentCondition
 
 
 class OrderForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['payment_terms'].widget.attrs['list'] = 'payment-condition-options'
+
     class Meta:
         model = Order
         fields = ['customer_name', 'seller', 'project', 'payment_terms', 'status', 'freight_amount', 'freight_details', 'discount', 'additional_info', 'notes']

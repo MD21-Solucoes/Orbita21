@@ -3,6 +3,6 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=1">{% endblock %}
 {% block title %}Coluna do Kanban | Órbita 21{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">PARÂMETROS DA GESTÃO COMERCIAL</span><h1>{% if column.pk %}Editar coluna{% else %}Nova coluna{% endif %}</h1><p>Organize o Kanban de pedidos da empresa {{ company.name }}.</p></div></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>{% if column.pk %}Editar coluna{% else %}Nova coluna{% endif %}</h1><p>Organize o Kanban de pedidos da empresa {{ company.name }}.</p></div></div>
 <form method="post" class="orders-card kanban-column-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="order-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}<p class="orders-hint">Use a posição para escolher onde a coluna aparece no quadro, da esquerda para a direita.</p><div class="orders-form-actions"><a class="orders-button" href="{% url 'commercial_settings' %}">Cancelar</a><button class="orders-button dark" type="submit">Salvar coluna</button></div></form>
 {% endblock %}

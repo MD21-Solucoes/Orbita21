@@ -19,22 +19,19 @@ def settings_home(request):
     if not company:return redirect('companies')
     cards=[
         {'title':'Grupos','icon':'grupo','subtitle':f'{CustomerGroup.objects.filter(company=company).count()} cadastrados','url':reverse('settings_groups')},
-        {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor'},
+        {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor','url':reverse('settings_registrations')},
         {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
         {'title':'Negociações','icon':'negociacao','subtitle':'Cadastro de concorrentes'},
         {'title':'Projetos','icon':'projetos','subtitle':'Papéis dos envolvidos'},
-        {'title':'Propostas','icon':'propostas','subtitle':'Numeração e condições de pagamento'},
-        {'title':'Parâmetro','icon':'parametro','subtitle':'Parâmetros da gestão comercial','url':reverse('commercial_settings')},
+        {'title':'Propostas','icon':'propostas','subtitle':'Numeração e condições de pagamento','url':reverse('settings_proposals')},
+        {'title':'Parâmetros','icon':'parametro','subtitle':'Parâmetros do sistema','url':reverse('settings_parameters')},
     ]
     return render(request,'settings/home.html',context(company,active='configuracoes',cards=cards))
 
 @login_required
-@require_GET
+@require_http_methods(['GET','POST'])
 def commercial_settings(request):
-    company=selected(request)
-    if not company:return redirect('companies')
-    columns=OrderKanbanColumn.objects.filter(company=company).annotate(order_count=Count('orders'))
-    return render(request,'settings/commercial.html',context(company,active='configuracoes',columns=columns))
+    return column_edit(request)
 
 @login_required
 @require_http_methods(['GET','POST'])
@@ -57,7 +54,8 @@ def column_edit(request,pk=None):
                 Order.objects.filter(company=company,kanban_column__isnull=True).update(kanban_column=column)
             messages.success(request,'Coluna salva com sucesso.')
             return redirect('commercial_settings')
-    return render(request,'settings/column_form.html',context(company,active='configuracoes',form=form,column=column))
+    columns=OrderKanbanColumn.objects.filter(company=company).annotate(order_count=Count('orders'))
+    return render(request,'settings/commercial.html',context(company,active='configuracoes',form=form,column=column,columns=columns))
 
 @login_required
 @require_http_methods(['GET','POST'])
@@ -95,7 +93,7 @@ def order_kanban(request):
     if query:orders=orders.filter(Q(code__icontains=query)|Q(customer_name__icontains=query)|Q(seller__icontains=query))
     if status in Order.Status.values:orders=orders.filter(status=status)
     else:status=''
-    board=[{'id':str(c.pk),'name':c.name,'cards':[],'total':Decimal('0')} for c in columns]
+    board=[{'id':str(c.pk),'name':c.name,'score':c.score,'cards':[],'total':Decimal('0')} for c in columns]
     index={lane['id']:lane for lane in board}
     unassigned={'id':'','name':'Sem coluna','cards':[],'total':Decimal('0')}
     total=Decimal('0');count=0

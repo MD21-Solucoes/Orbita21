@@ -14,6 +14,8 @@ class CustomerGroup(models.Model):
 
 
 class Salesperson(models.Model):
+    email = models.EmailField('E-mail', blank=True)
+    phone = models.CharField('Telefone', max_length=30, blank=True)
     company = models.ForeignKey('core.Company', on_delete=models.CASCADE)
     name = models.CharField(max_length=150)
     class Meta:
@@ -23,6 +25,7 @@ class Salesperson(models.Model):
 
 
 class CustomerTag(models.Model):
+    color = models.CharField('Cor', max_length=7, default='#D3AF37')
     company = models.ForeignKey('core.Company', on_delete=models.CASCADE)
     name = models.CharField(max_length=80)
     class Meta:
@@ -50,7 +53,7 @@ class Customer(models.Model):
     salesperson = models.ForeignKey(Salesperson, verbose_name='Vendedor responsável', on_delete=models.SET_NULL, blank=True, null=True)
     group = models.ForeignKey(CustomerGroup, verbose_name='Grupo', on_delete=models.SET_NULL, blank=True, null=True)
     tags = models.ManyToManyField(CustomerTag, blank=True)
-    status = models.CharField('Status', max_length=80, choices=[('Lead', 'Lead'), ('Ativo', 'Ativo'), ('Inativo', 'Inativo')], default='Ativo')
+    status = models.CharField('Status', max_length=80, default='Ativo')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     postal_code = models.CharField('CEP', max_length=20, blank=True)
     address_line = models.CharField('Endereço', max_length=255, blank=True)
@@ -98,3 +101,24 @@ class Contact(models.Model):
     notes = models.TextField('Observações', blank=True)
     class Meta:
         ordering = ['pk']
+
+
+class CustomerStatus(models.Model):
+    company = models.ForeignKey('core.Company', on_delete=models.CASCADE)
+    name = models.CharField('Nome', max_length=80)
+    color = models.CharField('Cor', max_length=7, default='#D3AF37')
+    class Meta:
+        ordering = ['name', 'pk']
+        constraints = [models.UniqueConstraint(fields=['company', 'name'], name='customer_status_company_name')]
+    def __str__(self):
+        return self.name
+
+
+class CustomerSegment(models.Model):
+    company = models.ForeignKey('core.Company', on_delete=models.CASCADE)
+    name = models.CharField('Nome', max_length=120)
+    class Meta:
+        ordering = ['name', 'pk']
+        constraints = [models.UniqueConstraint(fields=['company', 'name'], name='customer_segment_company_name')]
+    def __str__(self):
+        return self.name

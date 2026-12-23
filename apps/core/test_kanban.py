@@ -21,7 +21,7 @@ class KanbanTests(TestCase):
         self.assertContains(response,'Sem coluna')
         self.assertNotContains(response,'Cliente exclusivo B')
         self.assertEqual(response.context['total_amount'],Decimal('125.50'))
-        self.assertContains(self.client.get(reverse('settings_home')),'Parâmetros da gestão comercial')
+        self.assertContains(self.client.get(reverse('settings_home')),'Parâmetros')
     def test_columns_assign_existing_and_reorder(self):
         self.assertRedirects(self.column('Entrada',1),reverse('commercial_settings'))
         first=OrderKanbanColumn.objects.get()
