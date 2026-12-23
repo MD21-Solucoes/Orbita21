@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 from .models import Company, FiscalCode, Product
-from .fiscal_formatting import format_ncm
+from .fiscal_formatting import format_ncm, format_cest
 from .views import selected, context
 
 
@@ -35,10 +35,14 @@ class FiscalCodeForm(forms.ModelForm):
             self.fields['code'].widget.attrs.update({'data-ncm-mask':'true','placeholder':'0000.00.00','inputmode':'numeric','maxlength':10,'pattern':r'[0-9]{4}\.[0-9]{2}\.[0-9]{2}'})
             try:self.initial['code']=format_ncm(self.initial.get('code',''))
             except forms.ValidationError:pass
+        else:
+            self.fields['code'].widget.attrs.update({'data-cest-mask':'true','placeholder':'00.000.00','inputmode':'numeric','maxlength':9,'pattern':r'[0-9]{2}\.[0-9]{3}\.[0-9]{2}'})
+            try:self.initial['code']=format_cest(self.initial.get('code',''))
+            except forms.ValidationError:pass
     def clean_code(self):
         code=self.cleaned_data['code'].strip().upper()
-        if self.kind=='ncm':code=format_ncm(code)
-        variants=[code,code.replace('.','')] if self.kind=='ncm' else [code]
+        code=(format_ncm if self.kind=='ncm' else format_cest)(code)
+        variants=[code,code.replace('.','')]
         if FiscalCode.objects.filter(company=self.company,kind=self.kind,code__in=variants).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('Este código já está cadastrado nesta empresa.')
         return code
@@ -111,12 +115,11 @@ def fiscal_lookup(request,kind):
     for item in page:
         value=item.code
         try:
-            if kind=='ncm':value=format_ncm(value)
-            elif re.fullmatch(r'[0-9.\s/-]+',value):value=re.sub(r'\D','',value)
+            value=(format_ncm if kind=='ncm' else format_cest)(value)
             selectable=bool(value) and len(value)<=limit
         except forms.ValidationError:
             value='';selectable=False
-        results.append({'id':item.pk,'code':item.code,'description':item.description,'value':value if selectable else '', 'selectable':selectable,'reason':'' if selectable else ('O NCM deve ter 8 dígitos, no formato 0000.00.00.' if kind=='ncm' else f'O código deve caber no campo do produto (até {limit} caracteres).')})
+        results.append({'id':item.pk,'code':item.code,'description':item.description,'value':value if selectable else '', 'selectable':selectable,'reason':'' if selectable else ('O NCM deve ter 8 dígitos, no formato 0000.00.00.' if kind=='ncm' else 'O CEST deve ter 7 dígitos, no formato 00.000.00.')})
     response=JsonResponse({'results':results,'page':page.number,'pages':page.paginator.num_pages,'total':page.paginator.count})
     response['Cache-Control']='private, no-store'
     return response

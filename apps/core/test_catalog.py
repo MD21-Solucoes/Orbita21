@@ -127,3 +127,11 @@ class CatalogTests(TestCase):
         response=self.client.post(reverse('product_edit',args=[product.pk]),self.product_data(ncm='123'))
         self.assertEqual(response.status_code,200)
         product.refresh_from_db();self.assertEqual(product.ncm,'0101.21.00')
+
+    def test_cest_mask_on_product_save_and_validation(self):
+        from .catalog_forms import ProductForm
+        self.assertRedirects(self.client.post(reverse('product_create'),self.product_data(cest='0100100')),reverse('product_list'))
+        product=Product.objects.get();self.assertEqual(product.cest,'01.001.00')
+        self.assertEqual(ProductForm(instance=product).fields['cest'].max_length,9)
+        self.assertEqual(self.client.post(reverse('product_edit',args=[product.pk]),self.product_data(cest='123')).status_code,200)
+        product.refresh_from_db();self.assertEqual(product.cest,'01.001.00')

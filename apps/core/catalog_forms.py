@@ -1,5 +1,5 @@
 from django import forms
-from .fiscal_formatting import format_ncm
+from .fiscal_formatting import format_ncm, format_cest
 from django.core.exceptions import ValidationError
 from .catalog_choices import SPED_ITEM_CHOICES, MERCHANDISE_ORIGIN_CHOICES
 from .models import Product, Service
@@ -36,6 +36,9 @@ class ProductForm(forms.ModelForm):
         self.fields['ncm'].widget.attrs.update({'data-ncm-mask':'true','placeholder':'0000.00.00','inputmode':'numeric','maxlength':10,'pattern':r'[0-9]{4}\.[0-9]{2}\.[0-9]{2}'})
         try:self.initial['ncm']=format_ncm(self.initial.get('ncm',''))
         except ValidationError:pass
+        self.fields['cest'].widget.attrs.update({'data-cest-mask':'true','placeholder':'00.000.00','inputmode':'numeric','maxlength':9,'pattern':r'[0-9]{2}\.[0-9]{3}\.[0-9]{2}'})
+        try:self.initial['cest']=format_cest(self.initial.get('cest',''))
+        except ValidationError:pass
         self.fields['unit_price'].widget.attrs['min'] = '0'
 
     def clean(self):
@@ -47,6 +50,9 @@ class ProductForm(forms.ModelForm):
 
     def clean_ncm(self):
         return format_ncm(self.cleaned_data.get("ncm"))
+
+    def clean_cest(self):
+        return format_cest(self.cleaned_data.get("cest"))
 
     def clean_unit_price(self):
         value = self.cleaned_data['unit_price']

@@ -16,17 +16,18 @@ class FiscalSettingsTests(TestCase):
         home=self.client.get(reverse('settings_fiscal_home'))
         for kind in ['ncm','cest']:
             url=reverse('settings_fiscal_codes',args=[kind])
+            code='00123456' if kind=='ncm' else '0012345'
             self.assertContains(home,url)
-            self.assertRedirects(self.client.post(url,{'code':' 00123456 ','description':'Cadastro inicial'}),url)
+            self.assertRedirects(self.client.post(url,{'code':f' {code} ','description':'Cadastro inicial'}),url)
             item=FiscalCode.objects.get(company=self.company,kind=kind)
-            self.assertEqual(item.code,'0012.34.56' if kind=='ncm' else '00123456')
-            self.assertEqual(self.client.post(url,{'code':'00123456'}).status_code,200)
+            self.assertEqual(item.code,'0012.34.56' if kind=='ncm' else '00.123.45')
+            self.assertEqual(self.client.post(url,{'code':code}).status_code,200)
             self.assertEqual(self.client.post(url,{'code':' '}).status_code,200)
             self.assertEqual(self.client.post(url,{'code':'1'*33}).status_code,200)
             self.assertEqual(FiscalCode.objects.filter(company=self.company,kind=kind).count(),1)
-            self.assertRedirects(self.client.post(reverse('settings_fiscal_edit',args=[kind,item.pk]),{'code':'00123456','description':'Alterado'}),url)
+            self.assertRedirects(self.client.post(reverse('settings_fiscal_edit',args=[kind,item.pk]),{'code':code,'description':'Alterado'}),url)
             item.refresh_from_db();self.assertEqual(item.description,'Alterado')
-            self.assertContains(self.client.get(url,{'q':'Alterado'}),'0012.34.56' if kind=='ncm' else '00123456')
+            self.assertContains(self.client.get(url,{'q':'Alterado'}),'0012.34.56' if kind=='ncm' else '00.123.45')
             self.assertNotContains(self.client.get(url,{'q':'ausente'}),'00123456')
     def test_company_and_type_scope(self):
         item=FiscalCode.objects.create(company=self.other,kind='ncm',code='EXCLUSIVO')
@@ -74,7 +75,7 @@ class FiscalSettingsTests(TestCase):
         self.assertEqual(self.client.get(url,{'q':'químico'}).json()['total'],1)
         self.assertEqual(self.client.get(url).json()['total'],1)
         cest=self.client.get(reverse('settings_fiscal_lookup',args=['cest'])).json()
-        self.assertEqual(cest['results'][0]['value'],'0100100')
+        self.assertEqual(cest['results'][0]['value'],'01.001.00')
         self.assertEqual(self.client.get(url,{'q':'inexistente'}).json()['total'],0)
         form=self.client.get(reverse('product_create'))
         self.assertContains(form,'data-fiscal-picker="ncm"')
@@ -129,3 +130,52 @@ class FiscalSettingsTests(TestCase):
             self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
         url=reverse('settings_fiscal_codes',args=['ncm'])
         self.assertEqual(self.client.post(url,{'code':'1234567','description':''}).status_code,200)
+
+    def test_cest_workbook_deduplicates_and_preserves_all_references(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from openpyxl import Workbook
+        from .cest_import import import_cest_workbook,CESTImportError
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'cest.xlsx'
+            book=Workbook();sheet=book.active
+            sheet.append(['CEST','NCM/SH','DESCRIÇÃO'])
+            sheet.append(['01.001.00','3815.12.10','Descrição'])
+            sheet.append(['01.001.00','3815.12.90','Descrição'])
+            sheet.append(['01.001.00','3815.12.90','Descrição'])
+            sheet.append(['01.002.00',3917,'Outra descrição'])
+            book.save(path);book.close()
+            before=path.read_bytes()
+            self.assertEqual(import_cest_workbook(path,self.company,dry_run=True)['created'],2)
+            self.assertFalse(FiscalCode.objects.exists())
+            result=import_cest_workbook(path,self.company)
+            self.assertEqual(result['created'],2);self.assertEqual(result['references'],3)
+            item=FiscalCode.objects.get(company=self.company,kind='cest',code='01.001.00')
+            self.assertEqual(item.ncm_references,['3815.12.10','3815.12.90'])
+            item.description='Descrição local';item.save()
+            repeated=import_cest_workbook(path,self.company)
+            self.assertEqual(repeated['created'],0);self.assertEqual(repeated['updated_references'],0)
+            item.refresh_from_db();self.assertEqual(item.description,'Descrição local')
+            self.assertEqual(before,path.read_bytes())
+            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            book=Workbook();sheet=book.active
+            sheet.append(['CEST','NCM/SH','DESCRIÇÃO']);sheet.append(['01.001.00','3815','A']);sheet.append(['01.001.00','3816','B'])
+            book.save(path);book.close()
+            with self.assertRaises(CESTImportError):import_cest_workbook(path,self.other)
+            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+    def test_cest_import_merges_references_without_replacing_existing_description(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from openpyxl import Workbook
+        from .cest_import import import_cest_workbook
+        existing=FiscalCode.objects.create(company=self.company,kind='cest',code='0100100',description='Local',ncm_references=['3815.12.10'])
+        ncm=FiscalCode.objects.create(company=self.company,kind='ncm',code='0101.21.00',description='NCM preservado')
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'cest.xlsx';book=Workbook();sheet=book.active
+            sheet.append(['CEST','NCM/SH','DESCRIÇÃO']);sheet.append(['01.001.00','3815.12.90','Planilha'])
+            book.save(path);book.close()
+            result=import_cest_workbook(path,self.company)
+            self.assertEqual(result['created'],0);self.assertEqual(result['updated_references'],1)
+        existing.refresh_from_db();self.assertEqual(existing.description,'Local')
+        self.assertEqual(existing.ncm_references,['3815.12.10','3815.12.90'])
+        ncm.refresh_from_db();self.assertEqual(ncm.description,'NCM preservado')

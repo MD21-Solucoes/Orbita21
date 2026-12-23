@@ -37,7 +37,7 @@ class Product(CatalogRecord):
     ncm = models.CharField(max_length=10, blank=True)
     sped_item = models.CharField(max_length=100, blank=True)
     merchandise_origin = models.CharField(max_length=120, blank=True)
-    cest = models.CharField(max_length=7, blank=True)
+    cest = models.CharField(max_length=9, blank=True)
     ean_gtin = models.CharField(max_length=14, blank=True)
 
     class Meta:
