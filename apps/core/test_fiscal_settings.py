@@ -19,29 +19,35 @@ class FiscalSettingsTests(TestCase):
             code='00123456' if kind=='ncm' else '0012345'
             self.assertContains(home,url)
             self.assertRedirects(self.client.post(url,{'code':f' {code} ','description':'Cadastro inicial'}),url)
-            item=FiscalCode.objects.get(company=self.company,kind=kind)
+            item=FiscalCode.objects.get(kind=kind)
             self.assertEqual(item.code,'0012.34.56' if kind=='ncm' else '00.123.45')
             self.assertEqual(self.client.post(url,{'code':code}).status_code,200)
             self.assertEqual(self.client.post(url,{'code':' '}).status_code,200)
             self.assertEqual(self.client.post(url,{'code':'1'*33}).status_code,200)
-            self.assertEqual(FiscalCode.objects.filter(company=self.company,kind=kind).count(),1)
+            self.assertEqual(FiscalCode.objects.filter(kind=kind).count(),1)
             self.assertRedirects(self.client.post(reverse('settings_fiscal_edit',args=[kind,item.pk]),{'code':code,'description':'Alterado'}),url)
             item.refresh_from_db();self.assertEqual(item.description,'Alterado')
             self.assertContains(self.client.get(url,{'q':'Alterado'}),'0012.34.56' if kind=='ncm' else '00.123.45')
             self.assertNotContains(self.client.get(url,{'q':'ausente'}),'00123456')
-    def test_company_and_type_scope(self):
-        item=FiscalCode.objects.create(company=self.other,kind='ncm',code='EXCLUSIVO')
-        for name in ['settings_fiscal_edit','settings_fiscal_delete']:
-            url=reverse(name,args=['ncm',item.pk])
-            self.assertEqual(self.client.get(url).status_code,404)
-            self.assertEqual(self.client.post(url,{'code':'NOVO'}).status_code,404)
-        own=FiscalCode.objects.create(company=self.company,kind='ncm',code='00123456')
-        self.assertEqual(self.client.get(reverse('settings_fiscal_edit',args=['cest',own.pk])).status_code,404)
-        self.assertNotContains(self.client.get(reverse('settings_fiscal_codes',args=['ncm'])),'EXCLUSIVO')
+    def test_shared_catalog_visible_and_editable_from_all_companies(self):
+        item=FiscalCode.objects.create(kind='ncm',code='0101.21.00',description='Compartilhado')
+        url=reverse('settings_fiscal_edit',args=['ncm',item.pk])
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.client.post('/',{'company_id':self.other.pk})
+        self.assertContains(self.client.get(reverse('settings_fiscal_codes',args=['ncm'])),'Compartilhado')
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.assertRedirects(self.client.post(url,{'code':'01012100','description':'Alterado globalmente'}),reverse('settings_fiscal_codes',args=['ncm']))
+        self.client.post('/',{'company_id':self.company.pk})
+        self.assertContains(self.client.get(reverse('settings_fiscal_codes',args=['ncm'])),'Alterado globalmente')
+        future=Company.objects.create(name='Nova empresa')
+        self.client.post('/',{'company_id':future.pk})
+        self.assertContains(self.client.get(reverse('settings_fiscal_codes',args=['ncm'])),'Alterado globalmente')
+        self.assertEqual(FiscalCode.objects.count(),1)
+        self.assertEqual(self.client.get(reverse('settings_fiscal_edit',args=['cest',item.pk])).status_code,404)
         self.assertEqual(self.client.get(reverse('settings_fiscal_codes',args=['invalid'])).status_code,404)
     def test_delete_confirmation_preserves_products_and_other_type(self):
-        item=FiscalCode.objects.create(company=self.company,kind='ncm',code='00123456')
-        other=FiscalCode.objects.create(company=self.company,kind='cest',code='00123456')
+        item=FiscalCode.objects.create(kind='ncm',code='00123456')
+        other=FiscalCode.objects.create(kind='cest',code='00123456')
         product=Product.objects.create(company=self.company,name='Existente',ncm='00123456')
         url=reverse('settings_fiscal_delete',args=['ncm',item.pk])
         self.assertEqual(self.client.get(url).status_code,200)
@@ -51,7 +57,7 @@ class FiscalSettingsTests(TestCase):
         self.assertTrue(FiscalCode.objects.filter(pk=other.pk).exists())
         product.refresh_from_db();self.assertEqual(product.ncm,'00123456')
     def test_auth_company_csrf_and_pagination(self):
-        FiscalCode.objects.bulk_create([FiscalCode(company=self.company,kind='ncm',code=f'{i:08}') for i in range(31)])
+        FiscalCode.objects.bulk_create([FiscalCode(kind='ncm',code=f'{i:08}') for i in range(31)])
         url=reverse('settings_fiscal_codes',args=['ncm'])
         self.assertEqual(len(self.client.get(url).context['page_obj']),30)
         self.assertEqual(len(self.client.get(url,{'page':2}).context['page_obj']),1)
@@ -63,9 +69,9 @@ class FiscalSettingsTests(TestCase):
         self.assertRedirects(self.client.get(url),reverse('companies'))
 
     def test_product_lookup_search_scope_and_formatted_codes(self):
-        ncm=FiscalCode.objects.create(company=self.company,kind='ncm',code='3824.00.00',description='Produto químico')
-        FiscalCode.objects.create(company=self.company,kind='cest',code='01.001.00',description='CEST local')
-        FiscalCode.objects.create(company=self.other,kind='ncm',code='99999999',description='EXCLUSIVO OUTRA EMPRESA')
+        ncm=FiscalCode.objects.create(kind='ncm',code='3824.00.00',description='Produto químico')
+        FiscalCode.objects.create(kind='cest',code='01.001.00',description='CEST local')
+        FiscalCode.objects.create(kind='ncm',code='99999999',description='Outro código compartilhado')
         url=reverse('settings_fiscal_lookup',args=['ncm'])
         data=self.client.get(url,{'q':'38240000'}).json()
         self.assertEqual(data['total'],1)
@@ -73,7 +79,7 @@ class FiscalSettingsTests(TestCase):
         self.assertEqual(data['results'][0]['value'],'3824.00.00')
         self.assertTrue(data['results'][0]['selectable'])
         self.assertEqual(self.client.get(url,{'q':'químico'}).json()['total'],1)
-        self.assertEqual(self.client.get(url).json()['total'],1)
+        self.assertEqual(self.client.get(url).json()['total'],2)
         cest=self.client.get(reverse('settings_fiscal_lookup',args=['cest'])).json()
         self.assertEqual(cest['results'][0]['value'],'01.001.00')
         self.assertEqual(self.client.get(url,{'q':'inexistente'}).json()['total'],0)
@@ -83,13 +89,13 @@ class FiscalSettingsTests(TestCase):
         self.assertContains(form,'id="product-fiscal-dialog"')
     def test_product_lookup_pagination_invalid_size_and_auth(self):
         url=reverse('settings_fiscal_lookup',args=['ncm'])
-        FiscalCode.objects.bulk_create([FiscalCode(company=self.company,kind='ncm',code=f'{i:08}') for i in range(31)])
+        FiscalCode.objects.bulk_create([FiscalCode(kind='ncm',code=f'{i:08}') for i in range(31)])
         data=self.client.get(url).json()
         self.assertEqual(len(data['results']),30)
         self.assertEqual(data['total'],31)
         self.assertEqual(data['pages'],2)
         self.assertEqual(len(self.client.get(url,{'page':2}).json()['results']),1)
-        FiscalCode.objects.create(company=self.company,kind='ncm',code='1234567890123',description='Muito longo')
+        FiscalCode.objects.create(kind='ncm',code='1234567890123',description='Muito longo')
         result=self.client.get(url,{'q':'Muito longo'}).json()['results'][0]
         self.assertFalse(result['selectable']);self.assertEqual(result['value'],'')
         self.assertEqual(self.client.post(url).status_code,405)
@@ -116,18 +122,18 @@ class FiscalSettingsTests(TestCase):
             self.assertFalse(FiscalCode.objects.exists())
             result=import_ncm_workbook(path,self.company)
             self.assertEqual(result['created'],2)
-            self.assertTrue(FiscalCode.objects.filter(company=self.company,code='0012.34.56').exists())
-            item=FiscalCode.objects.get(company=self.company,code='0101.21.00')
+            self.assertTrue(FiscalCode.objects.filter(code='0012.34.56').exists())
+            item=FiscalCode.objects.get(code='0101.21.00')
             item.description='Descrição local';item.save()
             self.assertEqual(import_ncm_workbook(path,self.company)['created'],0)
             item.refresh_from_db();self.assertEqual(item.description,'Descrição local')
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.count(),2)
             self.assertEqual(before,path.read_bytes())
             book=Workbook();sheet=book.active
             sheet.append(['Código','Descrição']);sheet.append(['0101.21.00','Válido']);sheet.append(['123','Inválido'])
             book.save(path);book.close()
             with self.assertRaises(NCMImportError):import_ncm_workbook(path,self.other)
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.count(),2)
         url=reverse('settings_fiscal_codes',args=['ncm'])
         self.assertEqual(self.client.post(url,{'code':'1234567','description':''}).status_code,200)
 
@@ -150,26 +156,26 @@ class FiscalSettingsTests(TestCase):
             self.assertFalse(FiscalCode.objects.exists())
             result=import_cest_workbook(path,self.company)
             self.assertEqual(result['created'],2);self.assertEqual(result['references'],3)
-            item=FiscalCode.objects.get(company=self.company,kind='cest',code='01.001.00')
+            item=FiscalCode.objects.get(kind='cest',code='01.001.00')
             self.assertEqual(item.ncm_references,['3815.12.10','3815.12.90'])
             item.description='Descrição local';item.save()
             repeated=import_cest_workbook(path,self.company)
             self.assertEqual(repeated['created'],0);self.assertEqual(repeated['updated_references'],0)
             item.refresh_from_db();self.assertEqual(item.description,'Descrição local')
             self.assertEqual(before,path.read_bytes())
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.count(),2)
             book=Workbook();sheet=book.active
             sheet.append(['CEST','NCM/SH','DESCRIÇÃO']);sheet.append(['01.001.00','3815','A']);sheet.append(['01.001.00','3816','B'])
             book.save(path);book.close()
             with self.assertRaises(CESTImportError):import_cest_workbook(path,self.other)
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.count(),2)
     def test_cest_import_merges_references_without_replacing_existing_description(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
         from openpyxl import Workbook
         from .cest_import import import_cest_workbook
-        existing=FiscalCode.objects.create(company=self.company,kind='cest',code='0100100',description='Local',ncm_references=['3815.12.10'])
-        ncm=FiscalCode.objects.create(company=self.company,kind='ncm',code='0101.21.00',description='NCM preservado')
+        existing=FiscalCode.objects.create(kind='cest',code='0100100',description='Local',ncm_references=['3815.12.10'])
+        ncm=FiscalCode.objects.create(kind='ncm',code='0101.21.00',description='NCM preservado')
         with TemporaryDirectory() as directory:
             path=Path(directory)/'cest.xlsx';book=Workbook();sheet=book.active
             sheet.append(['CEST','NCM/SH','DESCRIÇÃO']);sheet.append(['01.001.00','3815.12.90','Planilha'])
@@ -184,7 +190,7 @@ class FiscalSettingsTests(TestCase):
         url=reverse('settings_fiscal_codes',args=['cfop'])
         self.assertContains(self.client.get(reverse('settings_fiscal_home')),url)
         self.assertRedirects(self.client.post(url,{'code':'1101','description':'Compra teste'}),url)
-        item=FiscalCode.objects.get(company=self.company,kind='cfop')
+        item=FiscalCode.objects.get(kind='cfop')
         self.assertEqual(item.code,'1101')
         self.assertEqual(self.client.post(url,{'code':'1101'}).status_code,200)
         for code in ['123','12345','ABCD']:
@@ -197,8 +203,8 @@ class FiscalSettingsTests(TestCase):
         self.assertTrue(response.json()['results'][0]['selectable'])
         self.assertEqual(self.client.post(reverse('settings_fiscal_delete',args=['ncm',item.pk])).status_code,404)
         self.client.post('/',{'company_id':self.other.pk})
-        self.assertEqual(self.client.get(reverse('settings_fiscal_edit',args=['cfop',item.pk])).status_code,404)
-        self.assertEqual(self.client.get(reverse('settings_fiscal_lookup',args=['cfop'])).json()['total'],0)
+        self.assertEqual(self.client.get(reverse('settings_fiscal_edit',args=['cfop',item.pk])).status_code,200)
+        self.assertEqual(self.client.get(reverse('settings_fiscal_lookup',args=['cfop'])).json()['total'],1)
         self.client.post('/',{'company_id':self.company.pk})
         delete=reverse('settings_fiscal_delete',args=['cfop',item.pk])
         self.client.get(delete);self.assertTrue(FiscalCode.objects.filter(pk=item.pk).exists())
@@ -217,14 +223,72 @@ class FiscalSettingsTests(TestCase):
             self.assertFalse(FiscalCode.objects.exists())
             result=import_cfop_workbook(path,self.company)
             self.assertEqual(result['created'],2)
-            item=FiscalCode.objects.get(company=self.company,kind='cfop',code='1101')
+            item=FiscalCode.objects.get(kind='cfop',code='1101')
             item.description='Descrição local';item.save()
             self.assertEqual(import_cfop_workbook(path,self.company)['created'],0)
             item.refresh_from_db();self.assertEqual(item.description,'Descrição local')
-            self.assertEqual(FiscalCode.objects.get(company=self.company,kind='cfop',code='5101').description,'')
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.get(kind='cfop',code='5101').description,'')
+            self.assertEqual(FiscalCode.objects.count(),2)
             self.assertEqual(before,path.read_bytes())
             book=Workbook();sheet=book.active;sheet.append(['CFOP','DESCRIÇÃO_CFOP']);sheet.append([1101,'Válido']);sheet.append([123,'Inválido'])
             book.save(path);book.close()
             with self.assertRaises(CFOPImportError):import_cfop_workbook(path,self.other)
-            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(FiscalCode.objects.count(),2)
+
+    def test_catalog_is_unique_and_survives_company_deletion(self):
+        from django.db import IntegrityError,transaction
+        item=FiscalCode.objects.create(kind='cfop',code='1101',description='Compartilhado')
+        with self.assertRaises(IntegrityError),transaction.atomic():
+            FiscalCode.objects.create(kind='cfop',code='1101',description='Duplicado')
+        self.company.delete()
+        self.assertTrue(FiscalCode.objects.filter(pk=item.pk).exists())
+        self.client.post('/',{'company_id':self.other.pk})
+        self.assertContains(self.client.get(reverse('settings_fiscal_codes',args=['cfop'])),'Compartilhado')
+    def test_shared_migration_merges_equivalent_codes_without_losing_references(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+        from django.apps import apps
+        from django.db import connection
+        merge=import_module('apps.core.migrations.0013_fiscalcataloglock_and_more').share_catalog
+        first=FiscalCode.objects.create(kind='cest',code='0100100',description='',ncm_references=['3815.12.10'])
+        FiscalCode.objects.create(kind='cest',code='01.001.00',description='Descrição',ncm_references=['3815.12.90'])
+        merge(apps,SimpleNamespace(connection=connection))
+        self.assertEqual(FiscalCode.objects.count(),1)
+        first.refresh_from_db();self.assertEqual(first.code,'01.001.00')
+        self.assertEqual(first.description,'Descrição')
+        self.assertEqual(first.ncm_references,['3815.12.10','3815.12.90'])
+        FiscalCode.objects.create(kind='ncm',code='01012100',description='A')
+        FiscalCode.objects.create(kind='ncm',code='0101.21.00',description='B')
+        with self.assertRaises(RuntimeError):merge(apps,SimpleNamespace(connection=connection))
+        self.assertEqual(FiscalCode.objects.filter(kind='ncm').count(),2)
+
+
+from unittest import skipUnless
+from django.db import connection,close_old_connections,connections
+from django.test import TransactionTestCase
+
+
+@skipUnless(connection.vendor=='postgresql','Requires PostgreSQL row locks')
+class SharedFiscalImportConcurrencyTests(TransactionTestCase):
+    def test_simultaneous_imports_from_two_companies_do_not_duplicate_codes(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from openpyxl import Workbook
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from .ncm_import import import_ncm_workbook
+        companies=[Company.objects.create(name='A'),Company.objects.create(name='B')]
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'ncm.xlsx';book=Workbook();sheet=book.active
+            sheet.append(['Código','Descrição']);sheet.append(['0101.21.00','Compartilhado'])
+            book.save(path);book.close()
+            barrier=Barrier(2)
+            def run(company):
+                close_old_connections()
+                try:
+                    barrier.wait(timeout=10)
+                    return import_ncm_workbook(path,company)['created']
+                finally:connections.close_all()
+            with ThreadPoolExecutor(max_workers=2) as pool:created=list(pool.map(run,companies))
+        self.assertEqual(sorted(created),[0,1])
+        self.assertEqual(FiscalCode.objects.count(),1)

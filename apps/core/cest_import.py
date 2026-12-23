@@ -4,7 +4,8 @@ from zipfile import ZipFile, BadZipFile
 from openpyxl import load_workbook
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from .models import Company, FiscalCode
+from .models import FiscalCode
+from .fiscal_catalog import lock_fiscal_catalog
 from .fiscal_formatting import format_cest
 
 
@@ -59,18 +60,18 @@ def read_cest_workbook(source):
     finally:workbook.close()
 
 
-def import_cest_workbook(source,company,*,dry_run=False):
+def import_cest_workbook(source,company=None,*,dry_run=False):
     records=read_cest_workbook(source)
     with transaction.atomic():
-        Company.objects.select_for_update().get(pk=company.pk)
+        lock_fiscal_catalog()
         existing={}
-        for item in FiscalCode.objects.filter(company=company,kind=FiscalCode.Kind.CEST):
+        for item in FiscalCode.objects.filter(kind=FiscalCode.Kind.CEST):
             try:existing.setdefault(format_cest(item.code),item)
             except ValidationError:continue
         new=[];updated=[]
         for code,record in records.items():
             if code not in existing:
-                new.append(FiscalCode(company=company,kind=FiscalCode.Kind.CEST,code=code,**record))
+                new.append(FiscalCode(kind=FiscalCode.Kind.CEST,code=code,**record))
             else:
                 item=existing[code]
                 references=list(item.ncm_references)

@@ -1,5 +1,5 @@
 from django.db import models
-from .fiscal_models import FiscalCode
+from .fiscal_models import FiscalCode, FiscalCatalogLock
 from .catalog_models import Product, Service
 from .order_models import Order, OrderItem
 from .commercial_settings_models import OrderSettings, PaymentCondition

@@ -4,7 +4,8 @@ from zipfile import ZipFile, BadZipFile
 from openpyxl import load_workbook
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from .models import Company, FiscalCode
+from .models import FiscalCode
+from .fiscal_catalog import lock_fiscal_catalog
 from .fiscal_formatting import format_ncm
 
 
@@ -55,14 +56,14 @@ def read_ncm_workbook(source):
         workbook.close()
 
 
-def import_ncm_workbook(source,company,*,dry_run=False):
+def import_ncm_workbook(source,company=None,*,dry_run=False):
     records=read_ncm_workbook(source)
     with transaction.atomic():
-        Company.objects.select_for_update().get(pk=company.pk)
+        lock_fiscal_catalog()
         existing=set()
-        for code in FiscalCode.objects.filter(company=company,kind=FiscalCode.Kind.NCM).values_list('code',flat=True):
+        for code in FiscalCode.objects.filter(kind=FiscalCode.Kind.NCM).values_list('code',flat=True):
             try:existing.add(format_ncm(code))
             except ValidationError:continue
-        new=[FiscalCode(company=company,kind=FiscalCode.Kind.NCM,code=code,description=description) for code,description in records.items() if code not in existing]
+        new=[FiscalCode(kind=FiscalCode.Kind.NCM,code=code,description=description) for code,description in records.items() if code not in existing]
         if not dry_run:FiscalCode.objects.bulk_create(new,batch_size=500)
     return {'total':len(records),'created':len(new),'existing':len(records)-len(new)}
