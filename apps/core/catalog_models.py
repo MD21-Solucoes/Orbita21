@@ -34,7 +34,7 @@ class Product(CatalogRecord):
     image = models.ImageField(upload_to=catalog_image_path, blank=True, null=True)
 
     unit = models.CharField(max_length=20, blank=True)
-    ncm = models.CharField(max_length=8, blank=True)
+    ncm = models.CharField(max_length=10, blank=True)
     sped_item = models.CharField(max_length=100, blank=True)
     merchandise_origin = models.CharField(max_length=120, blank=True)
     cest = models.CharField(max_length=7, blank=True)

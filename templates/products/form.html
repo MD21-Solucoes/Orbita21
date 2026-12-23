@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}Produto | Órbita21{% endblock %}
 {% block body_class %}orders-page catalog-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=fiscal-selects-3">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=fiscal-picker-5">{% endblock %}
 {% block content %}<section class="module-page">
 <div class="module-header"><div><span class="module-eyebrow">Produtos</span><h1>{% if product.pk %}Editar produto{% else %}Incluir produto{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'product_list' %}">Voltar</a></div>
 {% include 'settings/messages.html' %}
@@ -25,7 +25,15 @@
   </div>
   <div class="field-group product-characteristics"><label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}{{ form.description.errors }}</div>
 </article>
-<article class="form-card" id="product-tax" role="tabpanel" aria-labelledby="product-tax-tab" hidden><div class="form-grid cols-3">{% for field in fiscal_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div></article>
+<article class="form-card" id="product-tax" role="tabpanel" aria-labelledby="product-tax-tab" hidden><div class="form-grid cols-3">{% for field in fiscal_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{% if field.name == 'ncm' or field.name == 'cest' %}<div class="fiscal-input-action">{{ field }}<button class="secondary-action fiscal-search-button" type="button" data-fiscal-picker="{{ field.name }}" data-target="{{ field.id_for_label }}" data-lookup-url="{% url 'settings_fiscal_lookup' field.name %}" data-manage-url="{% url 'settings_fiscal_codes' field.name %}" aria-label="Buscar {{ field.label }}" title="Buscar {{ field.label }}" aria-haspopup="dialog">{% include 'icons.html' with icon='search' %}</button></div>{% else %}{{ field }}{% endif %}{{ field.errors }}</div>{% endfor %}</div></article>
 <div class="form-actions"><a class="secondary-action" href="{% url 'product_list' %}">Cancelar</a><button class="primary-action" type="submit">{% include 'icons.html' with icon='save' %}Salvar produto</button></div>
-</form></section>
-<script src="{% static 'js/product-form.js' %}?v=fiscal-selects-3"></script>{% endblock %}
+</form>
+<dialog class="fiscal-picker-dialog" id="product-fiscal-dialog" aria-labelledby="product-fiscal-title">
+<div class="fiscal-picker-heading"><h2 id="product-fiscal-title">Buscar código fiscal</h2><button class="secondary-action" type="button" data-fiscal-close aria-label="Fechar busca">Fechar ×</button></div>
+<form class="module-toolbar" data-fiscal-search><label class="search-field">{% include 'icons.html' with icon='search' %}<input type="search" name="q" placeholder="Buscar por código ou descrição" aria-label="Buscar código ou descrição" autocomplete="off"></label><button class="primary-action" type="submit">Buscar</button></form>
+<p class="fiscal-picker-status" data-fiscal-status role="status" aria-live="polite"></p><p class="fiscal-picker-error" data-fiscal-error role="alert" hidden></p>
+<div class="table-panel fiscal-picker-results"><table class="data-table"><thead><tr><th>Código</th><th>Descrição</th><th></th></tr></thead><tbody data-fiscal-results></tbody></table></div>
+<div class="fiscal-picker-footer"><a class="secondary-action" data-fiscal-manage target="_blank" rel="noopener noreferrer">Abrir cadastro</a><nav aria-label="Páginas da busca fiscal"><button class="secondary-action" type="button" data-fiscal-previous>Anterior</button><span data-fiscal-page></span><button class="secondary-action" type="button" data-fiscal-next>Próxima</button></nav></div>
+</dialog></section>
+<script src="{% static 'js/ncm-mask.js' %}?v=1"></script>
+<script src="{% static 'js/product-form.js' %}?v=fiscal-picker-5"></script>{% endblock %}

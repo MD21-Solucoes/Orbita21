@@ -1,4 +1,6 @@
 from django import forms
+from .fiscal_formatting import format_ncm
+from django.core.exceptions import ValidationError
 from .catalog_choices import SPED_ITEM_CHOICES, MERCHANDISE_ORIGIN_CHOICES
 from .models import Product, Service
 from django.core.files.uploadedfile import UploadedFile
@@ -31,6 +33,9 @@ class ProductForm(forms.ModelForm):
                 field.widget.attrs.update({'data-product-uppercase': 'true', 'autocapitalize': 'characters'})
             if name in ('sku', 'name', 'unit', 'unit_price'):
                 field.required = True
+        self.fields['ncm'].widget.attrs.update({'data-ncm-mask':'true','placeholder':'0000.00.00','inputmode':'numeric','maxlength':10,'pattern':r'[0-9]{4}\.[0-9]{2}\.[0-9]{2}'})
+        try:self.initial['ncm']=format_ncm(self.initial.get('ncm',''))
+        except ValidationError:pass
         self.fields['unit_price'].widget.attrs['min'] = '0'
 
     def clean(self):
@@ -39,6 +44,9 @@ class ProductForm(forms.ModelForm):
             if name in cleaned:
                 cleaned[name] = cleaned[name].upper()
         return cleaned
+
+    def clean_ncm(self):
+        return format_ncm(self.cleaned_data.get("ncm"))
 
     def clean_unit_price(self):
         value = self.cleaned_data['unit_price']

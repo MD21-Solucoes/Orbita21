@@ -39,7 +39,7 @@ class CatalogTests(TestCase):
         self.assertEqual(product.company,self.company)
         self.assertEqual(product.name,'MOTOR ELÉTRICO')
         self.assertEqual(product.unit_price,Decimal('123.45'))
-        self.assertEqual(product.ncm,'00123456')
+        self.assertEqual(product.ncm,'0012.34.56')
         self.assertContains(self.client.get(reverse('product_list'),{'q':'P001'}),product.name)
         self.assertContains(self.client.get(reverse('product_list'),{'q':'industrial'}),product.name)
         self.client.post(reverse('product_edit',args=[product.pk]),self.product_data(name='alterado'))
@@ -116,3 +116,14 @@ class CatalogTests(TestCase):
         legacy.refresh_from_db()
         self.assertEqual(legacy.sped_item,'VALOR ANTIGO')
         self.assertEqual(legacy.merchandise_origin,'NACIONAL')
+
+    def test_ncm_mask_is_applied_on_save_and_existing_product_display(self):
+        from .catalog_forms import ProductForm
+        response=self.client.post(reverse('product_create'),self.product_data(ncm='01012100'))
+        self.assertRedirects(response,reverse('product_list'))
+        product=Product.objects.get()
+        self.assertEqual(product.ncm,'0101.21.00')
+        self.assertEqual(ProductForm(instance=product).fields['ncm'].max_length,10)
+        response=self.client.post(reverse('product_edit',args=[product.pk]),self.product_data(ncm='123'))
+        self.assertEqual(response.status_code,200)
+        product.refresh_from_db();self.assertEqual(product.ncm,'0101.21.00')

@@ -106,3 +106,7 @@ Item do SPED e origem da mercadoria são seleções com as listas fornecidas par
 ## Parâmetros fiscais
 
 Configurações → Parâmetros fiscais possui os cards NCM e CEST. A estrutura inicial permite criar, editar, pesquisar e excluir códigos por empresa, com descrição opcional e confirmação de exclusão. Os códigos são texto, preservando zeros à esquerda. A tabela fica vazia até o cadastro; regras específicas, importações de tabelas e relacionamento entre NCM/CEST ficam para a próxima etapa. Esta configuração ainda não modifica automaticamente os campos dos produtos existentes.
+
+No formulário de produtos, NCM e CEST possuem lupa com modal de busca por código/descrição, paginado em 30 registros e limitado à empresa selecionada. Selecionar preenche apenas o campo fiscal correspondente. NCM usa máscara 0000.00.00 e CEST numérico é compactado para o campo do produto sem perder zeros à esquerda; registros maiores que o limite do campo são exibidos sem permitir seleção.
+
+NCM usa máscara 0000.00.00 no cadastro fiscal e no produto. O comando `python manage.py import_ncm caminho.xlsx --company-id ID --dry-run` valida a primeira aba com colunas Código e Descrição; sem `--dry-run`, insere os códigos ausentes. A importação preserva registros existentes, descrições locais e a planilha original.

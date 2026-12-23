@@ -29,6 +29,7 @@ urlpatterns = [
     path('clientes/<int:pk>/visao-360/', customer_views.customer_detail, name='customer_detail'),
     path('clientes/<int:pk>/excluir/', customer_views.customer_delete, name='customer_delete'),
     path('configuracoes/parametros-fiscais/', fiscal_views.fiscal_home, name='settings_fiscal_home'),
+    path('configuracoes/parametros-fiscais/<str:kind>/consulta/', fiscal_views.fiscal_lookup, name='settings_fiscal_lookup'),
     path('configuracoes/parametros-fiscais/<str:kind>/', fiscal_views.fiscal_codes, name='settings_fiscal_codes'),
     path('configuracoes/parametros-fiscais/<str:kind>/<int:pk>/', fiscal_views.fiscal_codes, name='settings_fiscal_edit'),
     path('configuracoes/parametros-fiscais/<str:kind>/<int:pk>/excluir/', fiscal_views.fiscal_delete, name='settings_fiscal_delete'),

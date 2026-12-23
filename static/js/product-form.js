@@ -61,3 +61,67 @@
     if (clear) clear.checked = false;
   });
 })();
+
+(() => {
+ const dialog=document.getElementById('product-fiscal-dialog');
+ if(!dialog)return;
+ const search=dialog.querySelector('[data-fiscal-search]');
+ const query=search.querySelector('[name=q]');
+ const results=dialog.querySelector('[data-fiscal-results]');
+ const status=dialog.querySelector('[data-fiscal-status]');
+ const error=dialog.querySelector('[data-fiscal-error]');
+ const previous=dialog.querySelector('[data-fiscal-previous]');
+ const next=dialog.querySelector('[data-fiscal-next]');
+ const pageLabel=dialog.querySelector('[data-fiscal-page]');
+ const manage=dialog.querySelector('[data-fiscal-manage]');
+ let opener=null,page=1,pages=1,controller=null,requestNumber=0;
+ const load=async requestedPage=>{
+  const number=++requestNumber;
+  controller?.abort();controller=new AbortController();
+  previous.disabled=true;next.disabled=true;error.hidden=true;
+  results.replaceChildren();pageLabel.textContent='';status.textContent='Buscando códigos...';
+  const url=new URL(opener.dataset.lookupUrl,location.origin);
+  url.searchParams.set('q',query.value.trim());url.searchParams.set('page',requestedPage);
+  try{
+   const response=await fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'},signal:controller.signal});
+   if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Sua sessão pode ter expirado. Atualize a página e tente novamente.');
+   const data=await response.json();
+   if(number!==requestNumber||!dialog.open)return;
+   if(!response.ok)throw new Error(data.error||'Não foi possível consultar os códigos.');
+   page=data.page;pages=data.pages;
+   status.textContent=`${data.total} código(s) encontrado(s).`;
+   data.results.forEach(item=>{
+    const row=document.createElement('tr');
+    const code=document.createElement('td');code.textContent=item.code;
+    const description=document.createElement('td');description.textContent=item.description||'—';
+    const action=document.createElement('td');
+    const select=document.createElement('button');select.type='button';select.className='secondary-action';select.textContent='Selecionar';
+    select.disabled=!item.selectable;
+    select.setAttribute('aria-label',`Selecionar ${item.code}`);
+    if(item.reason)select.title=item.reason;
+    select.addEventListener('click',()=>{
+     const field=document.getElementById(opener.dataset.target);
+     field.value=item.value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();field.focus();
+    });
+    action.append(select);row.append(code,description,action);results.append(row);
+   });
+   if(!data.results.length){const row=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=3;cell.className='empty-row';cell.textContent='Nenhum código encontrado. Cadastre os códigos em Parâmetros fiscais.';row.append(cell);results.append(row);}
+   previous.disabled=page<=1;next.disabled=page>=pages;
+   pageLabel.textContent=`Página ${page} de ${pages}`;
+  }catch(failure){
+   if(number!==requestNumber||failure.name==='AbortError')return;
+   status.textContent='';error.textContent=failure.message||'Não foi possível consultar os códigos.';error.hidden=false;
+  }
+ };
+ document.querySelectorAll('[data-fiscal-picker]').forEach(button=>button.addEventListener('click',()=>{
+  opener=button;
+  const kind=button.dataset.fiscalPicker.toUpperCase();
+  dialog.querySelector('#product-fiscal-title').textContent=`Buscar ${kind}`;
+  manage.href=button.dataset.manageUrl;manage.textContent=`Abrir cadastro de ${kind} ↗`;
+  query.value='';dialog.showModal();query.focus();load(1);
+ }));
+ search.addEventListener('submit',event=>{event.preventDefault();load(1);});
+ previous.addEventListener('click',()=>load(page-1));next.addEventListener('click',()=>load(page+1));
+ dialog.querySelector('[data-fiscal-close]').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{++requestNumber;controller?.abort();opener?.focus();});
+})();
