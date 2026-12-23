@@ -16,7 +16,7 @@ from .views import context, selected
 
 
 COLUMNS = [(name, label) for name, label in [
-    ('suggested_name', 'Nome sugerido'), ('name', 'Razão social / Nome'), ('trading_name', 'Nome fantasia'), ('customer_type', 'Tipo de pessoa'), ('tax_id', 'CNPJ/CPF'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('email', 'E-mail'), ('website', 'Site'), ('linkedin', 'LinkedIn'), ('instagram', 'Instagram'), ('lead_source', 'Origem do lead'), ('segment', 'Segmento'), ('salesperson', 'Vendedor responsável'), ('status', 'Status'), ('group', 'Grupo'), ('tags', 'Tags'), ('postal_code', 'CEP'), ('address_line', 'Endereço'), ('street_number', 'Número'), ('complement', 'Complemento'), ('neighborhood', 'Bairro'), ('city', 'Cidade'), ('state', 'Estado'), ('latitude', 'Latitude'), ('longitude', 'Longitude'), ('notes', 'Observações')]]
+    ('suggested_name', 'Nome sugerido'), ('name', 'Razão social / Nome'), ('trading_name', 'Nome fantasia'), ('customer_type', 'Tipo de pessoa'), ('tax_id', 'CNPJ/CPF'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('email', 'E-mail'), ('website', 'Site'), ('linkedin', 'LinkedIn'), ('instagram', 'Instagram'), ('lead_source', 'Origem do lead'), ('segment', 'Segmento'), ('salesperson', 'Vendedor responsável'), ('status', 'Status'), ('group', 'Grupo'), ('tags', 'Tags'), ('postal_code', 'CEP'), ('address_line', 'Endereço'), ('street_number', 'Número'), ('complement', 'Complemento'), ('neighborhood', 'Bairro'), ('city', 'Cidade'), ('state', 'Estado'), ('notes', 'Observações')]]
 CONTACT_COLUMNS = [(name, 'Contato - ' + label) for name, label in [('name', 'Nome'), ('role', 'Cargo'), ('email', 'E-mail'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('is_primary', 'Principal'), ('notes', 'Observações')]]
 
 

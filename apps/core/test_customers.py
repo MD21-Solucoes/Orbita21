@@ -18,7 +18,7 @@ class CustomerTests(TestCase):
         self.client.post('/', {'company_id': self.company.pk})
 
     def data(self, **changes):
-        data = {'name': 'Razão social teste', 'suggested_name': 'Cliente sugerido', 'customer_type': 'company', 'tax_id': '30.827.694/0001-04', 'email': 'cliente@example.com', 'whatsapp': '(15) 99999-1234', 'status': 'Ativo', 'segment': 'Indústria', 'salesperson': 'Vendedor local', 'group': 'Grupo local', 'tags': 'VIP, Parceiro', 'latitude': '-23.500000', 'longitude': '-47.400000', 'contacts-TOTAL_FORMS': '1', 'contacts-INITIAL_FORMS': '0', 'contacts-0-name': 'Contato principal', 'contacts-0-email': 'contato@example.com', 'contacts-0-is_primary': 'on'}
+        data = {'name': 'Razão social teste', 'suggested_name': 'Cliente sugerido', 'customer_type': 'company', 'tax_id': '30.827.694/0001-04', 'email': 'cliente@example.com', 'whatsapp': '(15) 99999-1234', 'status': 'Ativo', 'segment': 'Indústria', 'salesperson': 'Vendedor local', 'group': 'Grupo local', 'tags': 'VIP, Parceiro', 'contacts-TOTAL_FORMS': '1', 'contacts-INITIAL_FORMS': '0', 'contacts-0-name': 'Contato principal', 'contacts-0-email': 'contato@example.com', 'contacts-0-is_primary': 'on'}
         data.update(changes)
         return data
 
@@ -41,7 +41,7 @@ class CustomerTests(TestCase):
         self.assertContains(self.client.get(reverse('customer_detail', args=[customer.pk])), 'Cliente sugerido')
 
     def test_validation_atomicity_and_company_scope(self):
-        for changes in [{'latitude': '91'}, {'longitude': ''}, {'email': 'inválido'}, {'contacts-0-email': 'inválido'}, {'tax_id': '123'}]:
+        for changes in [{'email': 'inválido'}, {'contacts-0-email': 'inválido'}, {'tax_id': '123'}]:
             self.assertEqual(self.client.post(reverse('customer_create'), self.data(**changes)).status_code, 200)
             self.assertEqual(Customer.objects.count(), 0)
             self.assertEqual(Salesperson.objects.count(), 0)
@@ -109,11 +109,34 @@ class CustomerTests(TestCase):
 
     def test_lookups_auth_and_provider_errors(self):
         cache.clear()
-        with patch('apps.core.customer_lookups.locate_address', return_value={'latitude': '-23.500000', 'longitude': '-47.400000', 'approximate': True}):
+        with patch('apps.core.customer_lookups.urlopen') as provider:
             response = self.client.post(reverse('customer_lookup'), {'kind': 'address', 'address_line': 'Rua', 'city': 'Sorocaba', 'state': 'SP'})
-            self.assertEqual(response.json()['latitude'], '-23.500000')
+            self.assertEqual(response.status_code, 400)
+            provider.assert_not_called()
         cache.clear()
         with patch('apps.core.customer_lookups.urlopen', side_effect=OSError):
             self.assertEqual(self.client.post(reverse('customer_lookup'), {'kind': 'cnpj', 'tax_id': '30827694000104'}).status_code, 502)
         self.client.logout()
         self.assertEqual(self.client.get(reverse('customer_list')).status_code, 302)
+
+    def test_map_fields_removed_and_old_coordinates_preserved(self):
+        from decimal import Decimal
+        customer = Customer.objects.create(company=self.company,name='Existente',latitude=Decimal('-23.500000'),longitude=Decimal('-47.400000'))
+        url=reverse('customer_edit',args=[customer.pk])
+        page=self.client.get(url)
+        for text in ['name="latitude"','name="longitude"','data-locate','data-open-map','Endereço e mapa']:
+            self.assertNotContains(page,text)
+        self.assertContains(page,'name="address_line"')
+        data=self.data(latitude='1',longitude='2')
+        self.assertRedirects(self.client.post(url,data),url)
+        customer.refresh_from_db()
+        self.assertEqual(customer.latitude,Decimal('-23.500000'))
+        self.assertEqual(customer.longitude,Decimal('-47.400000'))
+        self.assertNotContains(self.client.get(reverse('customer_detail',args=[customer.pk])),'data-overview-map')
+        self.client.post(reverse('customer_create'),self.data(tax_id='',latitude='3',longitude='4'))
+        new_customer=Customer.objects.exclude(pk=customer.pk).get()
+        self.assertIsNone(new_customer.latitude)
+        self.assertIsNone(new_customer.longitude)
+        from .customer_import import COLUMNS
+        self.assertNotIn('latitude',[name for name,label in COLUMNS])
+        self.assertNotIn('longitude',[name for name,label in COLUMNS])

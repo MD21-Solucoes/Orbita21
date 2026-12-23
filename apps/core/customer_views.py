@@ -77,7 +77,7 @@ def customer_edit(request, pk=None):
         sections = [
             ('main', 'Dados principais', 'building', ['customer_type', 'tax_id', 'suggested_name', 'name', 'trading_name']),
             ('commercial', 'Contato e comercial', 'phone', ['phone', 'whatsapp', 'email', 'website', 'linkedin', 'instagram', 'lead_source', 'segment', 'salesperson', 'status', 'group', 'tags']),
-            ('address', 'Endereço e mapa', 'pin', ['postal_code', 'address_line', 'street_number', 'complement', 'neighborhood', 'city', 'state', 'latitude', 'longitude']),
+            ('address', 'Endereço', 'pin', ['postal_code', 'address_line', 'street_number', 'complement', 'neighborhood', 'city', 'state']),
         ]
         return render(request, 'customers/form.html', context(company, active='clientes', customer=customer, form=form, formset=formset, sections=[{'key': key, 'title': title, 'icon': icon, 'fields': [form[field] for field in names]} for key, title, icon, names in sections], **options(company)))
 

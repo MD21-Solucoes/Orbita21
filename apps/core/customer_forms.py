@@ -11,8 +11,8 @@ class CustomerForm(forms.ModelForm):
     tags = forms.CharField(label='Tags', max_length=1000, required=False, help_text='Separe as tags por vírgula.')
     class Meta:
         model = Customer
-        exclude = ['company', 'owner', 'sync_id', 'created_at', 'updated_at']
-        widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'latitude': forms.NumberInput(attrs={'step': '0.000001'}), 'longitude': forms.NumberInput(attrs={'step': '0.000001'}), 'segment': forms.TextInput(attrs={'list': 'segment-options'})}
+        exclude = ['company', 'owner', 'sync_id', 'created_at', 'updated_at', 'latitude', 'longitude']
+        widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'segment': forms.TextInput(attrs={'list': 'segment-options'})}
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
         names = list(CustomerStatus.objects.filter(company=company).values_list('name', flat=True))
@@ -41,11 +41,6 @@ class CustomerForm(forms.ModelForm):
         if len(tags) > 30 or any(len(t) > 80 for t in tags):
             raise forms.ValidationError('Use até 30 tags, com no máximo 80 caracteres cada.')
         return tags
-    def clean(self):
-        data = super().clean()
-        if (data.get('latitude') is None) != (data.get('longitude') is None):
-            self.add_error('latitude', 'Informe latitude e longitude juntas ou deixe ambas vazias.')
-        return data
     def _post_clean(self):
         # Estes campos são editados por nome; a relação é resolvida por empresa ao salvar.
         values = {key: self.cleaned_data.pop(key, None) for key in ['salesperson', 'group', 'tags']}

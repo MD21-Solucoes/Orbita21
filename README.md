@@ -40,11 +40,11 @@ Cliente, vendedor, projeto e itens são informados diretamente nesta etapa; não
 
 ## Clientes
 
-Cadastros → Clientes segue a organização do Task21: dados principais, contato e comercial, endereço e mapa, contatos e observações. Cada seção abre e fecha pela seta do cabeçalho, sem descartar valores. Há busca, filtros por coluna, paginação, WhatsApp, visão cadastral 360° e exclusão com confirmação.
+Cadastros → Clientes segue a organização do Task21: dados principais, contato e comercial, endereço, contatos e observações. Cada seção abre e fecha pela seta do cabeçalho, sem descartar valores. Há busca, filtros por coluna, paginação, WhatsApp, visão cadastral 360° e exclusão com confirmação.
 
-Grupos, vendedores e tags são vinculados à empresa e podem ser informados pelo nome no formulário; sugestões reutilizam os valores existentes. Clientes e contatos são gravados juntos. CNPJ/CPF repetido na mesma empresa é bloqueado. Latitude e longitude devem ser informadas juntas. Um único contato pode ser principal.
+Grupos, vendedores e tags são vinculados à empresa e podem ser informados pelo nome no formulário; sugestões reutilizam os valores existentes. Clientes e contatos são gravados juntos. CNPJ/CPF repetido na mesma empresa é bloqueado. Um único contato pode ser principal.
 
-A importação .xlsx usa os títulos de coluna do Task21, com até 1.000 clientes e um contato por linha; uma linha inválida cancela toda a importação. A consulta de CNPJ usa [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI/blob/main/pages/docs/doc/cnpj.json); o botão de localização usa [Photon / OpenStreetMap](https://github.com/komoot/photon/blob/master/docs/api-v1.md), com cache e mensagem para conferir a localização. Consultas externas são opcionais, iniciadas pelo usuário, e não impedem o cadastro manual.
+A importação .xlsx usa os títulos de coluna do Task21, com até 1.000 clientes e um contato por linha; uma linha inválida cancela toda a importação. A consulta de CNPJ usa [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI/blob/main/pages/docs/doc/cnpj.json). Consultas externas são opcionais, iniciadas pelo usuário, e não impedem o cadastro manual.
 
 Os nomes dos campos seguem o CRM e cada cliente possui um UUID para a futura integração. Não há sincronização ativa com o Task21; os pedidos ainda usam os dados informados no próprio pedido.
 
@@ -97,3 +97,5 @@ O card Propostas configura a sequência e as condições de pagamento dos pedido
 No menu Cadastros, Produtos e Serviços reproduzem os campos, as abas, a busca e a paginação do Task21. Produtos incluem foto, código, descrição, unidade, valor, família e dados fiscais; serviços incluem código, descrição, valor, família, NBS, tributação, código municipal e ISS. Os cadastros pertencem à empresa selecionada. Nenhum dado é importado automaticamente do Task21.
 
 Fotos PNG/JPEG/WEBP de até 5 MB são armazenadas no volume `shared/media` e entregues por rota autenticada por empresa. O backup inclui o banco e, quando presente, esse diretório de mídia. Os campos fiscais são cadastrais; esta etapa não acrescenta emissão de notas nem integração API.
+
+O cadastro de clientes do Órbita21 não possui coordenadas ou ações de mapa. Latitude e longitude antigas permanecem preservadas no banco e não são alteradas pelo formulário; o modelo de importação também omite esses campos. A consulta externa de endereço para mapas não está disponível.

@@ -7,7 +7,6 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from .views import selected
-from .geocoding import locate_address, GeocodingError
 
 
 @login_required
@@ -20,11 +19,6 @@ def lookup(request):
     throttle = f'customer-lookup:{request.user.pk}'
     if not cache.add(throttle, True, 2):
         return JsonResponse({'error': 'Aguarde alguns segundos antes de consultar novamente.'}, status=429)
-    if kind == 'address':
-        try:
-            return JsonResponse(locate_address(request.POST))
-        except GeocodingError as exc:
-            return JsonResponse({'error': str(exc)}, status=400)
     document = re.sub(r'\D', '', request.POST.get('tax_id', ''))
     if kind != 'cnpj' or len(document) != 14:
         return JsonResponse({'error': 'A consulta automática está disponível para CNPJ numérico com 14 dígitos.'}, status=400)

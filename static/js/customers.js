@@ -11,8 +11,6 @@ if (selection) {
   boxes.forEach(box => box.addEventListener('change', update));
 }
 const form = document.querySelector('[data-customer-form]');
-const mapUrl = (lat, lon) => `https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lon)}#map=17/${encodeURIComponent(lat)}/${encodeURIComponent(lon)}`;
-document.querySelectorAll('[data-overview-map]').forEach(link => { link.href = mapUrl(link.dataset.mapLat.replace(',', '.'), link.dataset.mapLon.replace(',', '.')); });
 if (form) {
   const input = name => form.querySelector(`[name="${name}"]`);
   const setValue = (name, value) => { const field = input(name); if (field && value != null) field.value = value; };
@@ -33,10 +31,6 @@ if (form) {
   const updateSocials = () => form.querySelectorAll('[data-social-field]').forEach(link => { try { const url = new URL(document.getElementById(link.dataset.socialField).value); if (!['https:', 'http:'].includes(url.protocol)) throw new Error(); link.href = url.href; link.hidden = false; } catch { link.removeAttribute('href'); link.hidden = true; } });
   updateSocials();
   ['linkedin', 'instagram'].forEach(name => input(name).addEventListener('input', updateSocials));
-  const updateMap = () => { const link = form.querySelector('[data-open-map]'); const lat = input('latitude').value.replace(',', '.'); const lon = input('longitude').value.replace(',', '.'); link.hidden = !lat || !lon || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)); if (!link.hidden) link.href = mapUrl(lat, lon); };
-  updateMap();
-  ['latitude', 'longitude'].forEach(name => input(name).addEventListener('input', updateMap));
-  ['address_line', 'street_number', 'city', 'state', 'postal_code'].forEach(name => input(name).addEventListener('input', () => { setValue('latitude', ''); setValue('longitude', ''); updateMap(); form.querySelector('[data-location-status]').textContent = 'Endereço alterado. Localize novamente para atualizar as coordenadas.'; }));
   const lookup = async (button, kind, status) => {
     button.disabled = true;
     status.textContent = 'Consultando...';
@@ -55,13 +49,7 @@ if (form) {
     if (['name', 'trading_name', 'address_line'].some(name => input(name).value.trim()) && !confirm('Substituir os dados cadastrais e de endereço pelo resultado da consulta?')) { status.textContent = 'Consulta cancelada. Os dados foram mantidos.'; return; }
     Object.entries(result).forEach(([name, value]) => { if (value) setValue(name, value); });
     if (!input('suggested_name').value) setValue('suggested_name', result.trading_name || result.name || '');
-    setValue('latitude', ''); setValue('longitude', ''); updateMap();
     status.textContent = 'Dados consultados via BrasilAPI. Confira as informações antes de salvar.';
-  });
-  form.querySelector('[data-locate]').addEventListener('click', async event => {
-    const status = form.querySelector('[data-location-status]');
-    const result = await lookup(event.currentTarget, 'address', status);
-    if (result) { setValue('latitude', result.latitude); setValue('longitude', result.longitude); updateMap(); status.textContent = (result.approximate ? 'Localização aproximada. ' : '') + 'Confira o ponto em Ver no mapa.'; }
   });
   input('tax_id').addEventListener('blur', () => { const v = input('tax_id').value.replace(/[\s./-]/g, '').toUpperCase(); if (v.length === 14) input('tax_id').value = `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12)}`; else if (v.length === 11) input('tax_id').value = `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`; });
 }
