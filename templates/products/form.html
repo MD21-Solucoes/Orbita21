@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}Produto | Órbita21{% endblock %}
 {% block body_class %}orders-page catalog-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
 {% block content %}<section class="module-page">
 <div class="module-header"><div><span class="module-eyebrow">Produtos</span><h1>{% if product.pk %}Editar produto{% else %}Incluir produto{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'product_list' %}">Voltar</a></div>
 {% include 'settings/messages.html' %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}Serviços | Órbita21{% endblock %}
 {% block body_class %}orders-page catalog-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
 {% block content %}
 <section class="module-page">
 <div class="module-header"><div><span class="module-eyebrow">Serviços</span><h1>Cadastro de serviços</h1><p>Dê dois cliques na linha para abrir o cadastro do serviço.</p></div><a class="primary-action" href="{% url 'service_create' %}">{% include 'icons.html' with icon='plus' %}Incluir</a></div>
