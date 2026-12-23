@@ -44,9 +44,11 @@ if (form) {
     const status = form.querySelector('[data-cnpj-status]');
     if (input('customer_type').value !== 'company') { status.textContent = 'A consulta automática é apenas para pessoa jurídica.'; return; }
     if (!/^\d{14}$/.test(input('tax_id').value.replace(/\D/g, ''))) { status.textContent = 'Informe um CNPJ numérico com 14 dígitos.'; return; }
+    if (event.currentTarget.disabled) return;
+    if (!confirm('Gostaria de cadastrar os dados desse CNPJ?')) { status.textContent = 'Consulta cancelada. Os dados foram mantidos.'; return; }
     const result = await lookup(event.currentTarget, 'cnpj', status);
     if (!result) return;
-    if (['name', 'trading_name', 'address_line'].some(name => input(name).value.trim()) && !confirm('Substituir os dados cadastrais e de endereço pelo resultado da consulta?')) { status.textContent = 'Consulta cancelada. Os dados foram mantidos.'; return; }
+    if (['name', 'trading_name', 'phone', 'whatsapp', 'email', 'postal_code', 'address_line', 'street_number', 'complement', 'neighborhood', 'city', 'state'].some(name => input(name)?.value.trim()) && !confirm('Já existem dados preenchidos neste cadastro. Deseja sobrescrevê-los com os dados desse CNPJ?')) { status.textContent = 'Consulta cancelada. Os dados foram mantidos.'; return; }
     Object.entries(result).forEach(([name, value]) => { if (value) setValue(name, value); });
     if (!input('suggested_name').value) setValue('suggested_name', result.trading_name || result.name || '');
     status.textContent = 'Dados consultados via BrasilAPI. Confira as informações antes de salvar.';
