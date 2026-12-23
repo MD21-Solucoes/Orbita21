@@ -10,7 +10,7 @@ class OrderForm(forms.ModelForm):
 
     class Meta:
         model = Order
-        fields = ['customer_name', 'seller', 'project', 'payment_terms', 'status', 'freight_amount', 'freight_details', 'discount', 'additional_info', 'notes']
+        fields = ['customer_name', 'seller', 'payment_terms', 'status', 'freight_amount', 'freight_details', 'discount', 'additional_info', 'notes']
         widgets = {name: forms.Textarea(attrs={'rows': 4}) for name in ['freight_details', 'additional_info', 'notes']}
 
 
