@@ -21,7 +21,6 @@ def settings_home(request):
         {'title':'Grupos','icon':'grupo','subtitle':f'{CustomerGroup.objects.filter(company=company).count()} cadastrados','url':reverse('settings_groups')},
         {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor','url':reverse('settings_registrations')},
         {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
-        {'title':'Projetos','icon':'projetos','subtitle':'Papéis dos envolvidos'},
         {'title':'Pedidos de venda','icon':'propostas','subtitle':'Numeração e condições de pagamento','url':reverse('settings_proposals')},
         {'title':'Parâmetros','icon':'parametro','subtitle':'Parâmetros do sistema','url':reverse('settings_parameters')},
     ]
