@@ -11,7 +11,7 @@ class CustomerForm(forms.ModelForm):
     tags = forms.CharField(label='Tags', max_length=1000, required=False, help_text='Separe as tags por vírgula.')
     class Meta:
         model = Customer
-        exclude = ['company', 'owner', 'sync_id', 'created_at', 'updated_at', 'latitude', 'longitude']
+        exclude = ['company', 'owner', 'sync_id', 'created_at', 'updated_at', 'latitude', 'longitude', 'instagram', 'linkedin', 'lead_source']
         widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'segment': forms.TextInput(attrs={'list': 'segment-options'})}
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)

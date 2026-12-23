@@ -28,9 +28,6 @@ if (form) {
   });
   form.addEventListener('click', event => { const button = event.target.closest('[data-remove-contact]'); if (button) { button.closest('[data-contact]').querySelector('[name$="-DELETE"]').checked = true; syncContacts(); } });
   form.addEventListener('change', event => { if (event.target.matches('[name$="-is_primary"]') && event.target.checked) contacts.querySelectorAll('[name$="-is_primary"]').forEach(box => { if (box !== event.target) box.checked = false; }); });
-  const updateSocials = () => form.querySelectorAll('[data-social-field]').forEach(link => { try { const url = new URL(document.getElementById(link.dataset.socialField).value); if (!['https:', 'http:'].includes(url.protocol)) throw new Error(); link.href = url.href; link.hidden = false; } catch { link.removeAttribute('href'); link.hidden = true; } });
-  updateSocials();
-  ['linkedin', 'instagram'].forEach(name => input(name).addEventListener('input', updateSocials));
   const lookup = async (button, kind, status) => {
     button.disabled = true;
     status.textContent = 'Consultando...';

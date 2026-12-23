@@ -14,7 +14,6 @@
   {% for field in section.fields %}
     <div class="customer-field field-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
     {% if field.name == 'tax_id' %}<div class="customer-input-action">{{ field }}<button class="orders-button" type="button" data-cnpj-search aria-label="Consultar CNPJ" title="Consultar CNPJ">{% include 'icons.html' with icon='search' %}</button></div><small class="customer-field-hint" data-cnpj-status role="status"></small>
-    {% elif field.name == 'linkedin' or field.name == 'instagram' %}<div class="customer-input-action">{{ field }}<a class="orders-button" data-social-field="{{ field.id_for_label }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir {{ field.label }}" hidden>{% include 'icons.html' with icon='arrow' %}</a></div>
     {% else %}{{ field }}{% endif %}
     {{ field.errors }}{% if field.help_text %}<small class="customer-field-hint">{{ field.help_text }}</small>{% endif %}</div>
   {% endfor %}
@@ -30,5 +29,5 @@
 <details class="customer-section" open data-customer-section="notes"><summary>{% include 'icons.html' with icon='notebook' %}<h2>Observações</h2>{% include 'icons.html' with icon='chevron' %}</summary><div class="customer-section-body customer-field"><label class="visually-hidden" for="{{ form.notes.id_for_label }}">Observações</label>{{ form.notes }}{{ form.notes.errors }}</div></details>
 <datalist id="salesperson-options">{% for seller in salespeople %}<option value="{{ seller.name }}">{% endfor %}</datalist><datalist id="segment-options">{% for segment in segments %}<option value="{{ segment }}">{% endfor %}</datalist><datalist id="group-options">{% for group in groups %}<option value="{{ group.name }}">{% endfor %}</datalist>
 <div class="customer-save-bar"><a class="orders-button" href="{% url 'customer_list' %}">Cancelar</a><button class="orders-button dark" type="submit">{% include 'icons.html' with icon='save' %}Salvar cliente</button></div>
-</form><script src="{% static 'js/customers.js' %}?v=cnpj-confirm-1" defer></script>
+</form><script src="{% static 'js/customers.js' %}?v=customer-fields-3" defer></script>
 {% endblock %}
