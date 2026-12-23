@@ -3,11 +3,11 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=registrations-4">{% endblock %}
 {% block title %}Configurações | Órbita 21{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>{{ page_title|default:"Cadastros do sistema" }}</h1><p>Configure as listas auxiliares usadas nos clientes e nas rotinas comerciais.</p></div>{% if back_url %}<a class="orders-button" href="{{ back_url }}">← Voltar</a>{% endif %}</div>
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>{{ page_title|default:"Cadastros do sistema" }}</h1><p>{{ page_subtitle|default:"Configure as listas auxiliares usadas nos clientes e nas rotinas comerciais." }}</p></div>{% if back_url %}<a class="orders-button" href="{{ back_url }}">← Voltar</a>{% endif %}</div>
 <div class="settings-card-grid">
 {% for card in cards %}
 {% if card.url %}<a class="settings-card" href="{{ card.url }}">{% else %}<article class="settings-card settings-card-planned" aria-label="{{ card.title }} — Em breve">{% endif %}
-<span class="settings-card-icon"><img src="{% static 'images/settings-'|add:card.icon|add:'.png' %}" alt="" width="40" height="40"></span>
+<span class="settings-card-icon">{% if card.svg_icon %}{% include 'icons.html' with icon=card.svg_icon %}{% else %}<img src="{% static 'images/settings-'|add:card.icon|add:'.png' %}" alt="" width="40" height="40">{% endif %}</span>
 <span class="settings-card-copy"><strong>{{ card.title }}</strong><em>{{ card.subtitle }}</em>{% if not card.url %}<small>Em breve</small>{% endif %}</span>
 {% if card.url %}<span class="settings-card-arrow" aria-hidden="true">↗</span>{% endif %}
 {% if card.url %}</a>{% else %}</article>{% endif %}

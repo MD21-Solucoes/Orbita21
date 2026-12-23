@@ -23,6 +23,7 @@ def settings_home(request):
         {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
         {'title':'Pedidos de venda','icon':'propostas','subtitle':'Numeração e condições de pagamento','url':reverse('settings_proposals')},
         {'title':'Parâmetros','icon':'parametro','subtitle':'Parâmetros do sistema','url':reverse('settings_parameters')},
+        {'title':'Parâmetros fiscais','svg_icon':'invoice','subtitle':'NCM e CEST','url':reverse('settings_fiscal_home')},
     ]
     return render(request,'settings/home.html',context(company,active='configuracoes',cards=cards))
 

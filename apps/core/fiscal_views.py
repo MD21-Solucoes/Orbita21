@@ -1,0 +1,80 @@
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_http_methods
+from .models import Company, FiscalCode
+from .views import selected, context
+
+
+def fiscal_title(kind):
+    if kind not in FiscalCode.Kind.values:raise Http404
+    return FiscalCode.Kind(kind).label
+
+
+class FiscalCodeForm(forms.ModelForm):
+    class Meta:
+        model=FiscalCode
+        fields=['code','description']
+        widgets={'code':forms.TextInput(attrs={'placeholder':'Código'}),'description':forms.Textarea(attrs={'rows':3,'placeholder':'Descrição (opcional)'})}
+    def __init__(self,*args,company,kind,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.company=company
+        self.kind=kind
+        self.instance.company=company
+        self.instance.kind=kind
+    def clean_code(self):
+        code=self.cleaned_data['code'].strip().upper()
+        if FiscalCode.objects.filter(company=self.company,kind=self.kind,code=code).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Este código já está cadastrado nesta empresa.')
+        return code
+
+
+@login_required
+@require_GET
+def fiscal_home(request):
+    company=selected(request)
+    if not company:return redirect('companies')
+    cards=[{'title':label,'svg_icon':'boxes' if kind=='ncm' else 'invoice','subtitle':f'{FiscalCode.objects.filter(company=company,kind=kind).count()} cadastrados','url':reverse('settings_fiscal_codes',args=[kind])} for kind,label in FiscalCode.Kind.choices]
+    return render(request,'settings/home.html',context(company,active='configuracoes',cards=cards,page_title='Parâmetros fiscais',page_subtitle='Cadastre códigos NCM e CEST da empresa selecionada.',back_url=reverse('settings_home')))
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def fiscal_codes(request,kind,pk=None):
+    title=fiscal_title(kind)
+    company=selected(request)
+    if not company:return redirect('companies')
+    with transaction.atomic():
+        if request.method=='POST':company=Company.objects.select_for_update().get(pk=company.pk)
+        item=get_object_or_404(FiscalCode,company=company,kind=kind,pk=pk) if pk else None
+        form=FiscalCodeForm(request.POST if request.method=='POST' else None,instance=item,company=company,kind=kind)
+        if request.method=='POST' and form.is_valid():
+            form.save()
+            messages.success(request,'Cadastro salvo com sucesso.')
+            return redirect('settings_fiscal_codes',kind=kind)
+    query=request.GET.get('q','').strip()[:200]
+    items=FiscalCode.objects.filter(company=company,kind=kind)
+    if query:items=items.filter(Q(code__icontains=query)|Q(description__icontains=query))
+    return render(request,'settings/fiscal_codes.html',context(company,active='configuracoes',title=title,kind=kind,form=form,editing=item,query=query,page_obj=Paginator(items,30).get_page(request.GET.get('page'))))
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def fiscal_delete(request,kind,pk):
+    title=fiscal_title(kind)
+    company=selected(request)
+    if not company:return redirect('companies')
+    with transaction.atomic():
+        if request.method=='POST':Company.objects.select_for_update().get(pk=company.pk)
+        item=get_object_or_404(FiscalCode,company=company,kind=kind,pk=pk)
+        if request.method=='POST':
+            item.delete()
+            messages.success(request,'Cadastro excluído com sucesso.')
+            return redirect('settings_fiscal_codes',kind=kind)
+    return render(request,'settings/fiscal_delete.html',context(company,active='configuracoes',title=title,kind=kind,item=item))

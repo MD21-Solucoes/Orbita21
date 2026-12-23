@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=registrations-4">{% endblock %}
+{% block title %}{{ title }} | Parâmetros fiscais{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">PARÂMETROS FISCAIS</span><h1>Excluir {{ title }}</h1></div></div><section class="orders-card kanban-column-form"><h2>{{ item.code }}</h2><p>{{ item.description }}</p><p>Deseja excluir este cadastro?</p><form method="post">{% csrf_token %}<div class="orders-form-actions"><a class="orders-button" href="{% url 'settings_fiscal_codes' kind %}">Cancelar</a><button class="orders-button group-delete" type="submit">Confirmar exclusão</button></div></form></section>{% endblock %}

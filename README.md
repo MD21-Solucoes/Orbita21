@@ -101,3 +101,8 @@ Fotos PNG/JPEG/WEBP de até 5 MB são armazenadas no volume `shared/media` e ent
 O cadastro de clientes do Órbita21 não possui coordenadas ou ações de mapa. Latitude e longitude antigas permanecem preservadas no banco e não são alteradas pelo formulário; o modelo de importação também omite esses campos. A consulta externa de endereço para mapas não está disponível.
 
 Item do SPED e origem da mercadoria são seleções com as listas fornecidas para o cadastro. São gravados os códigos (incluindo zeros à esquerda no SPED). Valores legados ficam disponíveis apenas no próprio produto até sua substituição, sem alterar dados existentes automaticamente.
+
+
+## Parâmetros fiscais
+
+Configurações → Parâmetros fiscais possui os cards NCM e CEST. A estrutura inicial permite criar, editar, pesquisar e excluir códigos por empresa, com descrição opcional e confirmação de exclusão. Os códigos são texto, preservando zeros à esquerda. A tabela fica vazia até o cadastro; regras específicas, importações de tabelas e relacionamento entre NCM/CEST ficam para a próxima etapa. Esta configuração ainda não modifica automaticamente os campos dos produtos existentes.

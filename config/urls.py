@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 from apps.core import views
 from django.contrib.auth.views import LogoutView
-from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views, catalog_views
+from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views, catalog_views, fiscal_views
 from apps.core import customer_views, customer_lookups
 from apps.core import customer_import
 
@@ -28,6 +28,10 @@ urlpatterns = [
     path('clientes/<int:pk>/', customer_views.customer_edit, name='customer_edit'),
     path('clientes/<int:pk>/visao-360/', customer_views.customer_detail, name='customer_detail'),
     path('clientes/<int:pk>/excluir/', customer_views.customer_delete, name='customer_delete'),
+    path('configuracoes/parametros-fiscais/', fiscal_views.fiscal_home, name='settings_fiscal_home'),
+    path('configuracoes/parametros-fiscais/<str:kind>/', fiscal_views.fiscal_codes, name='settings_fiscal_codes'),
+    path('configuracoes/parametros-fiscais/<str:kind>/<int:pk>/', fiscal_views.fiscal_codes, name='settings_fiscal_edit'),
+    path('configuracoes/parametros-fiscais/<str:kind>/<int:pk>/excluir/', fiscal_views.fiscal_delete, name='settings_fiscal_delete'),
     path('configuracoes/propostas/', proposal_settings_views.proposals, name='settings_proposals'),
     path('configuracoes/propostas/condicoes/<int:pk>/', proposal_settings_views.proposals, name='settings_payment_edit'),
     path('configuracoes/propostas/condicoes/<int:pk>/excluir/', proposal_settings_views.condition_delete, name='settings_payment_delete'),
