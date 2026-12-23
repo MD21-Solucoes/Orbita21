@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}?v=groups-3">{% endblock %}
+{% block title %}Grupos | Configurações{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Grupos</h1><p>Cadastre, edite ou exclua grupos da empresa selecionada.</p></div><a class="orders-button" href="{% url 'settings_home' %}">← Voltar</a></div>
+{% include 'settings/messages.html' %}
+<section class="orders-card group-panel"><h2><span aria-hidden="true">♧</span> {% if editing %}Editar grupo{% else %}Novo cadastro{% endif %}</h2><form method="post" class="group-inline">{% csrf_token %}{{ form.non_field_errors }}<div class="group-name">{{ form.name.errors }}<label class="group-sr-only" for="{{ form.name.id_for_label }}">Nome do grupo</label>{{ form.name }}</div><button class="orders-button group-save" type="submit">Salvar</button>{% if editing %}<a class="orders-button" href="{% url 'settings_groups' %}">Cancelar</a>{% endif %}</form></section>
+<section class="orders-card group-panel"><h2><span aria-hidden="true">☷</span> Cadastrados</h2><div class="group-list">{% for item in items %}<div class="group-row"><span class="group-display">{{ item.name }}</span><a class="orders-button" href="{% url 'settings_group_edit' item.pk %}" aria-label="Editar grupo {{ item.name }}">Editar</a><a class="orders-button group-delete" href="{% url 'settings_group_delete' item.pk %}" aria-label="Excluir grupo {{ item.name }}">Excluir</a></div>{% empty %}<p class="orders-hint">Nenhum grupo cadastrado ainda.</p>{% endfor %}</div></section>
+{% endblock %}

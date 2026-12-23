@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404,redirect,render
 from django.urls import reverse
 from django.views.decorators.http import require_GET,require_POST,require_http_methods
-from .models import Company,Order,OrderKanbanColumn
+from .models import Company,Order,OrderKanbanColumn,CustomerGroup
 from .kanban_forms import ColumnForm
 from .views import selected,context
 
@@ -18,7 +18,7 @@ def settings_home(request):
     company=selected(request)
     if not company:return redirect('companies')
     cards=[
-        {'title':'Grupos','icon':'grupo','subtitle':'Grupos de clientes'},
+        {'title':'Grupos','icon':'grupo','subtitle':f'{CustomerGroup.objects.filter(company=company).count()} cadastrados','url':reverse('settings_groups')},
         {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor'},
         {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
         {'title':'Negociações','icon':'negociacao','subtitle':'Cadastro de concorrentes'},
