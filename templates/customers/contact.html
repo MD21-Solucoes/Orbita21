@@ -1,6 +1,6 @@
 <div class="customer-contact" data-contact>
   {{ contact.id }}{{ contact.non_field_errors }}{{ contact.id.errors }}<span hidden>{{ contact.DELETE }}</span>
-  <button class="contact-remove" type="button" data-remove-contact aria-label="Remover contato">×</button>
+  <button class="contact-remove icon-action icon-action-delete" type="button" data-remove-contact aria-label="Remover contato" title="Remover contato">{% include 'action_icon.html' with action='delete' %}</button>
   <div class="customer-contact-grid">
     {% for field in contact.visible_fields %}{% if field.name != 'DELETE' %}<div class="customer-field contact-{{ field.name }}">{% if field.name == 'is_primary' %}<label class="contact-check">{{ field }}<span>Principal</span></label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}
   </div>

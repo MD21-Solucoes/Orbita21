@@ -29,5 +29,5 @@
   <article class="orders-card" id="panel-additional" role="tabpanel" aria-labelledby="tab-additional" hidden><div class="orders-fields two"><div class="order-field"><label for="{{ form.status.id_for_label }}">Situação</label>{{ form.status }}{{ form.status.errors }}</div><div class="order-field"><label for="{{ form.discount.id_for_label }}">Desconto</label>{{ form.discount }}{{ form.discount.errors }}</div></div><div class="order-field"><label for="{{ form.additional_info.id_for_label }}">Informações adicionais</label>{{ form.additional_info }}{{ form.additional_info.errors }}</div></article>
   <article class="orders-card" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden><div class="order-field"><label for="{{ form.notes.id_for_label }}">Observações</label>{{ form.notes }}{{ form.notes.errors }}</div></article>
   <div class="orders-form-actions"><a class="orders-button" href="{% url 'order_list' %}">Cancelar</a><button class="orders-button dark" type="submit">{% include 'icons.html' with icon='save' %} Salvar pedido</button></div>
-</form><script src="{% static 'js/orders.js' %}?v=20261217" defer></script>
+</form><script src="{% static 'js/orders.js' %}?v=icon-actions-2" defer></script>
 {% endblock %}

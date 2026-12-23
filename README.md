@@ -116,3 +116,5 @@ CEST pode ser importado por `python manage.py import_cest caminho.xlsx --dry-run
 CFOP possui card próprio em Parâmetros fiscais, com código de 4 dígitos, descrição opcional, busca, edição e exclusão. A importação por `python manage.py import_cfop caminho.xlsx --dry-run` aceita colunas CFOP e DESCRIÇÃO_CFOP (ou Código e Descrição). Códigos repetidos são ignorados quando idênticos, descrições existentes são preservadas e campos vazios da origem permanecem vazios.
 
 NCM, CEST e CFOP usam um catálogo único, sem vínculo com empresa. Cadastrar ou alterar um código o disponibiliza para todas as empresas atuais e futuras. As importações são globais e dispensam `--company-id`; a opção é mantida apenas para compatibilidade. A migração preserva códigos, descrições e referências; duplicidades equivalentes são unificadas e conflitos de descrição interrompem a migração sem substituição silenciosa.
+
+As ações de editar e excluir usam os ícones de `static/images/editar.png` e `excluir.png`, sem texto visível, com rótulos acessíveis e títulos. Pares de ações ficam lado a lado. Exclusões continuam usando as confirmações já existentes.

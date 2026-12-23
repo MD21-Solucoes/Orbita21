@@ -1,6 +1,6 @@
 document.querySelectorAll('[data-order-url]').forEach(row => {
-  row.addEventListener('dblclick', () => location.assign(row.dataset.orderUrl));
-  row.addEventListener('keydown', event => { if (event.key === 'Enter') location.assign(row.dataset.orderUrl); });
+  row.addEventListener('dblclick', event => { if (!event.target.closest('a,button,input,select')) location.assign(row.dataset.orderUrl); });
+  row.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target === row) location.assign(row.dataset.orderUrl); });
 });
 const orderForm = document.querySelector('[data-order-form]');
 if (orderForm) {
