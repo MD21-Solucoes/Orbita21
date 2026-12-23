@@ -1,4 +1,5 @@
 from django import forms
+from .catalog_choices import SPED_ITEM_CHOICES, MERCHANDISE_ORIGIN_CHOICES
 from .models import Product, Service
 from django.core.files.uploadedfile import UploadedFile
 
@@ -8,6 +9,9 @@ class ProductImageInput(forms.ClearableFileInput):
 
 
 class ProductForm(forms.ModelForm):
+    sped_item = forms.ChoiceField(label='Item do SPED', required=False, choices=[('', 'Selecione...')] + SPED_ITEM_CHOICES)
+    merchandise_origin = forms.ChoiceField(label='Origem da mercadoria', required=False, choices=[('', 'Selecione...')] + MERCHANDISE_ORIGIN_CHOICES)
+
     class Meta:
         model = Product
         fields = ['image', 'sku', 'name', 'unit', 'unit_price', 'category', 'description', 'ncm', 'sped_item', 'merchandise_origin', 'cest', 'ean_gtin']
@@ -16,9 +20,14 @@ class ProductForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ('sped_item','merchandise_origin'):
+            current=getattr(self.instance,name,'')
+            field=self.fields[name]
+            if self.instance.pk and current and current not in dict(field.choices):
+                field.choices=list(field.choices)+[(current,f'Valor anterior: {current}')]
         for name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-control'
-            if name in Product.UPPERCASE_FIELDS:
+            if name in Product.UPPERCASE_FIELDS and not isinstance(field.widget, forms.Select):
                 field.widget.attrs.update({'data-product-uppercase': 'true', 'autocapitalize': 'characters'})
             if name in ('sku', 'name', 'unit', 'unit_price'):
                 field.required = True

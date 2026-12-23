@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}Produto | Órbita21{% endblock %}
 {% block body_class %}orders-page catalog-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=fiscal-selects-2">{% endblock %}
 {% block content %}<section class="module-page">
 <div class="module-header"><div><span class="module-eyebrow">Produtos</span><h1>{% if product.pk %}Editar produto{% else %}Incluir produto{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'product_list' %}">Voltar</a></div>
 {% include 'settings/messages.html' %}
@@ -25,7 +25,7 @@
   </div>
   <div class="field-group product-characteristics"><label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}{{ form.description.errors }}</div>
 </article>
-<article class="form-card" id="product-tax" role="tabpanel" aria-labelledby="product-tax-tab" hidden><div class="form-grid cols-3">{% for field in fiscal_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div></article>
+<article class="form-card" id="product-tax" role="tabpanel" aria-labelledby="product-tax-tab" hidden><div class="form-grid cols-3">{% for field in fiscal_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% if field.name == 'sped_item' or field.name == 'merchandise_origin' %}<small class="catalog-choice-description" data-choice-description="{{ field.id_for_label }}" aria-live="polite"></small>{% endif %}</div>{% endfor %}</div></article>
 <div class="form-actions"><a class="secondary-action" href="{% url 'product_list' %}">Cancelar</a><button class="primary-action" type="submit">{% include 'icons.html' with icon='save' %}Salvar produto</button></div>
 </form></section>
-<script src="{% static 'js/product-form.js' %}?v=20261211-product-uppercase"></script>{% endblock %}
+<script src="{% static 'js/product-form.js' %}?v=fiscal-selects-2"></script>{% endblock %}

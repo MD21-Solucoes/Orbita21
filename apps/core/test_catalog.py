@@ -22,7 +22,7 @@ class CatalogTests(TestCase):
         self.addCleanup(self.media.cleanup)
         self.addCleanup(self.override.disable)
     def product_data(self,**changes):
-        data={'sku':'p001','name':'motor elétrico','unit':'un','unit_price':'123.45','category':'industrial','description':'modelo teste','ncm':'00123456','sped_item':'01','merchandise_origin':'nacional','cest':'0123456','ean_gtin':'0123456789012'}
+        data={'sku':'p001','name':'motor elétrico','unit':'un','unit_price':'123.45','category':'industrial','description':'modelo teste','ncm':'00123456','sped_item':'01','merchandise_origin':'0','cest':'0123456','ean_gtin':'0123456789012'}
         data.update(changes);return data
     def service_data(self,**changes):
         data={'code':'s001','name':'instalação','base_price':'200.50','category':'manutenção','description':'serviço teste','nbs_code':'001234','taxation_type':'normal','municipal_service_code':'0001','iss_rate':'5.25'}
@@ -93,3 +93,26 @@ class CatalogTests(TestCase):
         self.assertEqual(csrf.post(reverse('product_create'),self.product_data()).status_code,403)
         self.client.logout()
         self.assertEqual(self.client.get(reverse('service_list')).status_code,302)
+
+    def test_fiscal_selects_validate_codes_and_preserve_legacy_values(self):
+        from .catalog_forms import ProductForm
+        form=ProductForm()
+        self.assertEqual(form.fields['sped_item'].widget.input_type,'select')
+        self.assertEqual(form.fields['merchandise_origin'].widget.input_type,'select')
+        self.assertEqual(len(form.fields['sped_item'].choices),13)
+        self.assertEqual(len(form.fields['merchandise_origin'].choices),10)
+        self.assertNotIn('data-product-uppercase',form.fields['sped_item'].widget.attrs)
+        for codes in [('00','0'),('99','8')]:
+            response=self.client.post(reverse('product_create'),self.product_data(sped_item=codes[0],merchandise_origin=codes[1]))
+            self.assertRedirects(response,reverse('product_list'))
+            saved=Product.objects.order_by('-pk').first()
+            self.assertEqual((saved.sped_item,saved.merchandise_origin),codes)
+        for changes in [{'sped_item':'11'},{'merchandise_origin':'9'},{'merchandise_origin':'NACIONAL'}]:
+            self.assertEqual(self.client.post(reverse('product_create'),self.product_data(**changes)).status_code,200)
+        self.assertEqual(Product.objects.count(),2)
+        legacy=Product.objects.create(company=self.company,name='ANTIGO',sku='OLD',unit='UN',sped_item='VALOR ANTIGO',merchandise_origin='NACIONAL')
+        data=self.product_data(sped_item='VALOR ANTIGO',merchandise_origin='NACIONAL')
+        self.assertRedirects(self.client.post(reverse('product_edit',args=[legacy.pk]),data),reverse('product_list'))
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.sped_item,'VALOR ANTIGO')
+        self.assertEqual(legacy.merchandise_origin,'NACIONAL')

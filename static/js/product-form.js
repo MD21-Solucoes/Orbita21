@@ -61,3 +61,10 @@
     if (clear) clear.checked = false;
   });
 })();
+
+document.querySelectorAll('[data-choice-description]').forEach(description=>{
+  const select=document.getElementById(description.dataset.choiceDescription);
+  const update=()=>{description.textContent=select.value ? select.selectedOptions[0].textContent : '';};
+  select.addEventListener('change',update);
+  update();
+});

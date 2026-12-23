@@ -99,3 +99,5 @@ No menu Cadastros, Produtos e Serviços reproduzem os campos, as abas, a busca e
 Fotos PNG/JPEG/WEBP de até 5 MB são armazenadas no volume `shared/media` e entregues por rota autenticada por empresa. O backup inclui o banco e, quando presente, esse diretório de mídia. Os campos fiscais são cadastrais; esta etapa não acrescenta emissão de notas nem integração API.
 
 O cadastro de clientes do Órbita21 não possui coordenadas ou ações de mapa. Latitude e longitude antigas permanecem preservadas no banco e não são alteradas pelo formulário; o modelo de importação também omite esses campos. A consulta externa de endereço para mapas não está disponível.
+
+Item do SPED e origem da mercadoria são seleções com as listas fornecidas para o cadastro. São gravados os códigos (incluindo zeros à esquerda no SPED). Valores legados ficam disponíveis apenas no próprio produto até sua substituição, sem alterar dados existentes automaticamente.
