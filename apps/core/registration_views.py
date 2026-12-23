@@ -106,5 +106,5 @@ def registration_delete(request,kind,pk):
 def parameters(request):
     company=selected(request)
     if not company:return redirect('companies')
-    cards=[{'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor','url':reverse('settings_registrations')},{'title':'Kan Ban','icon':'kanban','subtitle':'Colunas, posição e pontuação','url':reverse('commercial_settings')},{'title':'Propostas','icon':'propostas','subtitle':'Numeração e condições de pagamento','url':reverse('settings_proposals')}]
+    cards=[{'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor','url':reverse('settings_registrations')},{'title':'Kan Ban','icon':'kanban','subtitle':'Colunas, posição e pontuação','url':reverse('commercial_settings')},{'title':'Pedidos de venda','icon':'propostas','subtitle':'Numeração e condições de pagamento','url':reverse('settings_proposals')}]
     return render(request,'settings/home.html',context(company,active='configuracoes',cards=cards,page_title='Parâmetros',back_url=reverse('settings_home')))
