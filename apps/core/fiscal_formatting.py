@@ -18,3 +18,11 @@ def format_cest(value):
         raise ValidationError('Informe o CEST com 7 dígitos, no formato 00.000.00.')
     digits=code.replace('.','')
     return f'{digits[:2]}.{digits[2:5]}.{digits[5:]}'
+
+
+def format_cfop(value):
+    code=str(value if value is not None else '').strip()
+    if not code:return ''
+    if not re.fullmatch(r'[0-9]{4}',code):
+        raise ValidationError('Informe o CFOP com 4 dígitos.')
+    return code

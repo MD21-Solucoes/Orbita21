@@ -179,3 +179,52 @@ class FiscalSettingsTests(TestCase):
         existing.refresh_from_db();self.assertEqual(existing.description,'Local')
         self.assertEqual(existing.ncm_references,['3815.12.10','3815.12.90'])
         ncm.refresh_from_db();self.assertEqual(ncm.description,'NCM preservado')
+
+    def test_cfop_card_crud_lookup_and_scope(self):
+        url=reverse('settings_fiscal_codes',args=['cfop'])
+        self.assertContains(self.client.get(reverse('settings_fiscal_home')),url)
+        self.assertRedirects(self.client.post(url,{'code':'1101','description':'Compra teste'}),url)
+        item=FiscalCode.objects.get(company=self.company,kind='cfop')
+        self.assertEqual(item.code,'1101')
+        self.assertEqual(self.client.post(url,{'code':'1101'}).status_code,200)
+        for code in ['123','12345','ABCD']:
+            self.assertEqual(self.client.post(url,{'code':code}).status_code,200)
+        self.client.post(reverse('settings_fiscal_edit',args=['cfop',item.pk]),{'code':'1101','description':'Alterado'})
+        item.refresh_from_db();self.assertEqual(item.description,'Alterado')
+        response=self.client.get(reverse('settings_fiscal_lookup',args=['cfop']),{'q':'Alterado'})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()['results'][0]['value'],'1101')
+        self.assertTrue(response.json()['results'][0]['selectable'])
+        self.assertEqual(self.client.post(reverse('settings_fiscal_delete',args=['ncm',item.pk])).status_code,404)
+        self.client.post('/',{'company_id':self.other.pk})
+        self.assertEqual(self.client.get(reverse('settings_fiscal_edit',args=['cfop',item.pk])).status_code,404)
+        self.assertEqual(self.client.get(reverse('settings_fiscal_lookup',args=['cfop'])).json()['total'],0)
+        self.client.post('/',{'company_id':self.company.pk})
+        delete=reverse('settings_fiscal_delete',args=['cfop',item.pk])
+        self.client.get(delete);self.assertTrue(FiscalCode.objects.filter(pk=item.pk).exists())
+        self.client.post(delete);self.assertFalse(FiscalCode.objects.filter(pk=item.pk).exists())
+    def test_cfop_workbook_numeric_codes_duplicates_and_blank_description(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from openpyxl import Workbook
+        from .cfop_import import import_cfop_workbook,CFOPImportError
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'cfop.xlsx';book=Workbook();sheet=book.active
+            sheet.append(['CFOP','DESCRIÇÃO_CFOP']);sheet.append([1101,'Compra']);sheet.append([1101,'Compra']);sheet.append([5101,None])
+            book.save(path);book.close()
+            before=path.read_bytes()
+            self.assertEqual(import_cfop_workbook(path,self.company,dry_run=True)['created'],2)
+            self.assertFalse(FiscalCode.objects.exists())
+            result=import_cfop_workbook(path,self.company)
+            self.assertEqual(result['created'],2)
+            item=FiscalCode.objects.get(company=self.company,kind='cfop',code='1101')
+            item.description='Descrição local';item.save()
+            self.assertEqual(import_cfop_workbook(path,self.company)['created'],0)
+            item.refresh_from_db();self.assertEqual(item.description,'Descrição local')
+            self.assertEqual(FiscalCode.objects.get(company=self.company,kind='cfop',code='5101').description,'')
+            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())
+            self.assertEqual(before,path.read_bytes())
+            book=Workbook();sheet=book.active;sheet.append(['CFOP','DESCRIÇÃO_CFOP']);sheet.append([1101,'Válido']);sheet.append([123,'Inválido'])
+            book.save(path);book.close()
+            with self.assertRaises(CFOPImportError):import_cfop_workbook(path,self.other)
+            self.assertFalse(FiscalCode.objects.filter(company=self.other).exists())

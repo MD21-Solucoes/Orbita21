@@ -112,3 +112,5 @@ No formulário de produtos, NCM e CEST possuem lupa com modal de busca por códi
 NCM usa máscara 0000.00.00 no cadastro fiscal e no produto. O comando `python manage.py import_ncm caminho.xlsx --company-id ID --dry-run` valida a primeira aba com colunas Código e Descrição; sem `--dry-run`, insere os códigos ausentes. A importação preserva registros existentes, descrições locais e a planilha original.
 
 CEST pode ser importado por `python manage.py import_cest caminho.xlsx --company-id ID --dry-run`. Códigos repetidos são agrupados, mantendo a descrição e todas as referências NCM/SH distintas fornecidas. Descrições existentes não são substituídas; novas referências podem ser acrescentadas. O cadastro e o campo do produto usam 00.000.00.
+
+CFOP possui card próprio em Parâmetros fiscais, com código de 4 dígitos, descrição opcional, busca, edição e exclusão. A importação por `python manage.py import_cfop caminho.xlsx --company-id ID --dry-run` aceita colunas CFOP e DESCRIÇÃO_CFOP (ou Código e Descrição). Códigos repetidos são ignorados quando idênticos, descrições existentes são preservadas e campos vazios da origem permanecem vazios.

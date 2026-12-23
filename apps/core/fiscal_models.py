@@ -5,6 +5,7 @@ class FiscalCode(models.Model):
     class Kind(models.TextChoices):
         NCM = 'ncm', 'NCM'
         CEST = 'cest', 'CEST'
+        CFOP = 'cfop', 'CFOP'
     company = models.ForeignKey('core.Company', on_delete=models.CASCADE)
     kind = models.CharField('Tipo', max_length=4, choices=Kind.choices)
     code = models.CharField('Código', max_length=32)

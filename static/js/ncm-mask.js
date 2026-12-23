@@ -1,5 +1,5 @@
-document.querySelectorAll('[data-ncm-mask],[data-cest-mask]').forEach(field=>{
- const groups=field.hasAttribute('data-cest-mask')?[2,3,2]:[4,2,2];
+document.querySelectorAll('[data-ncm-mask],[data-cest-mask],[data-cfop-mask]').forEach(field=>{
+ const groups=field.hasAttribute('data-cest-mask')?[2,3,2]:field.hasAttribute('data-cfop-mask')?[4]:[4,2,2];
  const length=groups.reduce((sum,value)=>sum+value,0);
  const mask=()=>{
   const caret=field.selectionStart??field.value.length;
