@@ -10,3 +10,7 @@ test -s "backups/postgres-$stamp.dump"
 if [ -d shared/media ]; then
     tar -czf "backups/media-$stamp.tgz" -C shared media
 fi
+
+if [ -d shared/private ]; then
+    tar -czf "backups/private-$stamp.tgz" -C shared private
+fi

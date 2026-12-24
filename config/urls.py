@@ -5,11 +5,13 @@ from apps.core import views
 from django.contrib.auth.views import LogoutView
 from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views, catalog_views, fiscal_views
 from apps.core import customer_views, customer_lookups
-from apps.core import customer_import
+from apps.core import customer_import, company_settings_views
 
 from md21_bridge import views as md21_views
 
 urlpatterns = [
+    path('impostos/', company_settings_views.taxes_home, name='taxes_home'),
+    path('configuracoes/minha-empresa/', company_settings_views.company_settings, name='settings_company'),
     path('produtos/', catalog_views.product_list, name='product_list'),
     path('produtos/novo/', catalog_views.product_form, name='product_create'),
     path('produtos/<int:pk>/', catalog_views.product_form, name='product_edit'),

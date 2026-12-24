@@ -32,6 +32,7 @@ services:
     volumes:
       - ../shared/staticfiles:/app/staticfiles
       - ../shared/media:/app/media
+      - ../shared/private:/app/.private
       - cache:/app/.cache
     depends_on:
       db: {condition: service_healthy}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page catalog-page{% endblock %}
+{% block title %}Minha empresa | Órbita21{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/catalog.css' %}"><link rel="stylesheet" href="{% static 'css/company-settings.css' %}">{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Minha empresa</h1><p>Dados cadastrais e certificado digital de {{ company.name }}.</p></div><a class="orders-button" href="{% url 'settings_home' %}">← Voltar</a></div>
+{% include 'settings/messages.html' %}
+<nav class="overview-scope-tabs" aria-label="Seções da empresa"><a class="{% if tab == 'details' %}company-tab-active{% endif %}" href="{% url 'settings_company' %}" {% if tab == 'details' %}aria-current="page"{% endif %}>Dados da empresa</a><a class="{% if tab == 'certificate' %}company-tab-active{% endif %}" href="{% url 'settings_company' %}?tab=certificate" {% if tab == 'certificate' %}aria-current="page"{% endif %}>Certificado digital</a></nav>
+{% if tab == 'details' %}
+<form method="post" class="orders-card company-settings-form">{% csrf_token %}<input type="hidden" name="action" value="details"><h2>Dados cadastrais</h2>{{ details_form.non_field_errors }}<div class="company-fields">{% for field in details_form %}<div class="order-field company-field-{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><div class="orders-form-actions"><button type="submit" class="orders-button primary">Salvar dados</button></div></form>
+{% else %}
+<section class="orders-card company-settings-form"><h2>Certificado digital A1</h2><p>Envie o arquivo .pfx ou .p12, com até 5 MB. O arquivo será armazenado em uma área privada.</p>{% if company.certificate %}<p class="company-certificate-status"><strong>Certificado armazenado</strong>{% if company.certificate_uploaded_at %} · Enviado em {{ company.certificate_uploaded_at|date:'d/m/Y H:i' }}{% endif %}</p>{% else %}<p>Nenhum certificado enviado.</p>{% endif %}<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="certificate">{{ certificate_form.non_field_errors }}<div class="order-field">{{ certificate_form.certificate.label_tag }}{{ certificate_form.certificate }}{{ certificate_form.certificate.errors }}</div><p class="orders-hint">Nesta etapa, o certificado será apenas armazenado. A senha e a validação para emissão de notas serão configuradas depois.</p><div class="orders-form-actions"><button class="orders-button primary" type="submit">{% if company.certificate %}Substituir certificado{% else %}Salvar certificado{% endif %}</button></div></form></section>
+{% endif %}
+{% endblock %}

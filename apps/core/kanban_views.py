@@ -18,6 +18,7 @@ def settings_home(request):
     company=selected(request)
     if not company:return redirect('companies')
     cards=[
+        {'title':'Minha empresa','svg_icon':'building','subtitle':'Dados cadastrais e certificado digital','url':reverse('settings_company')},
         {'title':'Grupos','icon':'grupo','subtitle':f'{CustomerGroup.objects.filter(company=company).count()} cadastrados','url':reverse('settings_groups')},
         {'title':'Cadastros','icon':'cadastro','subtitle':'Status, tags, segmento e vendedor','url':reverse('settings_registrations')},
         {'title':'Kan Ban','icon':'kanban','subtitle':'Colunas do Kanban de pedidos','url':reverse('commercial_settings')},
