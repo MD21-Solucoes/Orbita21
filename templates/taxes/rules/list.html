@@ -1,9 +1,9 @@
 {% extends 'base.html' %}{% load static %}
 {% block body_class %}orders-page{% endblock %}
-{% block title %}Regras de cálculo de impostos | Órbita21{% endblock %}
+{% block title %}Impostos | Órbita21{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/kanban.css' %}"><link rel="stylesheet" href="{% static 'css/tax-rules.css' %}?v=1">{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Regras de cálculo de impostos</h1><p>Cadastre fórmulas e simule a tributação de {{ company.name }}.</p></div><div class="tax-header-actions"><a class="orders-button" href="{% url 'settings_home' %}">← Voltar</a><a class="orders-button dark" href="{% url 'tax_rule_create' %}">{% include 'icons.html' with icon='plus' %}Nova regra</a></div></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CADASTROS</span><h1>Impostos</h1><p>Cadastre fórmulas e simule a tributação de {{ company.name }}.</p></div><div class="tax-header-actions"><a class="orders-button" href="{% url 'dashboard' %}">← Voltar</a><a class="orders-button dark" href="{% url 'tax_rule_create' %}">{% include 'icons.html' with icon='plus' %}Nova regra</a></div></div>
 {% include 'settings/messages.html' %}
 <div class="tax-info">As regras e simulações desta etapa ainda não alteram pedidos ou notas fiscais. Confira as regras com o responsável fiscal antes de utilizá-las no emissor.</div>
 <form method="get" class="tax-filter"><label class="tax-search"><span class="tax-sr-only">Buscar regras</span><input name="q" value="{{ query }}" placeholder="Buscar nome ou descrição"></label><label><span class="tax-sr-only">Tributo</span><select name="tax"><option value="">Todos os tributos</option>{% for value,label in taxes %}<option value="{{ value }}" {% if tax == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label><span class="tax-sr-only">Situação</span><select name="status"><option value="">Todas as situações</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="orders-button" type="submit">Buscar</button><a class="orders-button" href="{% url 'tax_rule_list' %}">Limpar</a></form>

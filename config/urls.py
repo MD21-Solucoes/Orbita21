@@ -10,12 +10,14 @@ from apps.core import customer_import, company_settings_views, tax_rule_views
 from md21_bridge import views as md21_views
 
 urlpatterns = [
-    path('configuracoes/regras-de-impostos/', tax_rule_views.rule_list, name='tax_rule_list'),
-    path('configuracoes/regras-de-impostos/nova/', tax_rule_views.rule_edit, name='tax_rule_create'),
-    path('configuracoes/regras-de-impostos/<int:pk>/', tax_rule_views.rule_edit, name='tax_rule_edit'),
-    path('configuracoes/regras-de-impostos/<int:pk>/duplicar/', tax_rule_views.rule_duplicate, name='tax_rule_duplicate'),
-    path('configuracoes/regras-de-impostos/<int:pk>/inativar/', tax_rule_views.rule_deactivate, name='tax_rule_deactivate'),
-    path('impostos/', company_settings_views.taxes_home, name='taxes_home'),
+    path('impostos/', tax_rule_views.rule_list, name='tax_rule_list'),
+    path('impostos/nova/', tax_rule_views.rule_edit, name='tax_rule_create'),
+    path('impostos/<int:pk>/', tax_rule_views.rule_edit, name='tax_rule_edit'),
+    path('impostos/<int:pk>/duplicar/', tax_rule_views.rule_duplicate, name='tax_rule_duplicate'),
+    path('impostos/<int:pk>/inativar/', tax_rule_views.rule_deactivate, name='tax_rule_deactivate'),
+    path('impostos/', tax_rule_views.rule_list, name='taxes_home'),
+    path('configuracoes/regras-de-impostos/', tax_rule_views.legacy_redirect),
+    path('configuracoes/regras-de-impostos/<path:legacy_path>', tax_rule_views.legacy_redirect),
     path('configuracoes/minha-empresa/', company_settings_views.company_settings, name='settings_company'),
     path('produtos/', catalog_views.product_list, name='product_list'),
     path('produtos/novo/', catalog_views.product_form, name='product_create'),

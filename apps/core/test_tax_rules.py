@@ -161,8 +161,13 @@ class TaxRuleWorkflowTests(TestCase):
         self.client.force_login(self.user)
         self.assertRedirects(self.client.get(reverse('tax_rule_list')),reverse('companies'))
 
-    def test_settings_card_tabs_and_filters(self):
-        self.assertContains(self.client.get(reverse('settings_home')),'Regras de cálculo de impostos')
+    def test_taxes_module_tabs_and_filters(self):
+        self.assertNotContains(self.client.get(reverse('settings_home')),'Regras de cálculo de impostos')
+        self.assertEqual(reverse('taxes_home'), reverse('tax_rule_list'))
+        self.assertEqual(reverse('tax_rule_list'), '/impostos/')
+        response = self.client.get(reverse('taxes_home'))
+        self.assertContains(response, '<h1>Impostos</h1>', html=True)
+        self.assertEqual(response.context['active'], 'impostos')
         response=self.client.get(reverse('tax_rule_create'))
         for tab in ['general','application','calculation','simulation']:
             self.assertContains(response,f'data-tax-tab="{tab}"')
@@ -180,3 +185,16 @@ class TaxRuleWorkflowTests(TestCase):
         self.assertEqual(self.client.post(reverse('tax_rule_create'),data).status_code,302)
         rule=TaxCalculationRule.objects.get(company=self.company)
         self.assertEqual((rule.origin_state,rule.destination_state,rule.cfops),('SP','SP','5102'))
+
+    def test_legacy_links_redirect_with_query_and_preserve_posts(self):
+        response=self.client.get('/configuracoes/regras-de-impostos/?tax=icms&status=draft')
+        self.assertEqual(response.status_code,307)
+        self.assertEqual(response.url,'/impostos/?tax=icms&status=draft')
+        response=self.client.post('/configuracoes/regras-de-impostos/nova/',self.data)
+        self.assertEqual(response.status_code,307)
+        self.assertEqual(response.url,reverse('tax_rule_create'))
+        self.assertFalse(TaxCalculationRule.objects.exists())
+        rule=self.create_rule()
+        response=self.client.get(f'/configuracoes/regras-de-impostos/{rule.pk}/')
+        self.assertEqual(response.url,reverse('tax_rule_edit',args=[rule.pk]))
+        self.assertContains(self.client.get(response.url),'CADASTROS · IMPOSTOS')

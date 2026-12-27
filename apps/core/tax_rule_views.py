@@ -39,7 +39,7 @@ def rule_list(request):
     if status: items = items.filter(status=status)
     page = Paginator(items,30).get_page(request.GET.get('page'))
     filters = request.GET.copy(); filters.pop('page',None)
-    return render(request,'settings/tax_rules/list.html',context(company,active='configuracoes',page_obj=page,query=query,tax=tax,status=status,taxes=TaxCalculationRule.TAXES,statuses=TaxCalculationRule.STATUSES,query_params=filters.urlencode()))
+    return render(request,'taxes/rules/list.html',context(company,active='impostos',page_obj=page,query=query,tax=tax,status=status,taxes=TaxCalculationRule.TAXES,statuses=TaxCalculationRule.STATUSES,query_params=filters.urlencode()))
 
 
 @login_required
@@ -86,7 +86,7 @@ def rule_edit(request, pk=None):
                 elif any(name in form.errors for name in CALCULATION_FIELDS): tab = 'calculation'
             if action == 'save': simulation = SimulationForm(request.POST,company=company,prefix='sim')
     history = rule.revisions.select_related('created_by')[:10] if rule.pk else []
-    return render(request,'settings/tax_rules/form.html',context(company,active='configuracoes',rule=rule,form=form,simulation_form=simulation,result=result,tab=tab,simulation_condition_errors=any(simulation[name].errors for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product']) if request.method == 'POST' and request.POST.get('action') == 'simulate' else False,general_fields=[form[name] for name in GENERAL_FIELDS],application_fields=[form[name] for name in APPLICATION_FIELDS],calculation_fields=[form[name] for name in CALCULATION_FIELDS],simulation_values=[simulation[name] for name in ['VALOR_PRODUTOS','FRETE','SEGURO','OUTRAS_DESPESAS','DESCONTO','QUANTIDADE']],simulation_conditions=[simulation[name] for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product']],history=history),status=response_status)
+    return render(request,'taxes/rules/form.html',context(company,active='impostos',rule=rule,form=form,simulation_form=simulation,result=result,tab=tab,simulation_condition_errors=any(simulation[name].errors for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product']) if request.method == 'POST' and request.POST.get('action') == 'simulate' else False,general_fields=[form[name] for name in GENERAL_FIELDS],application_fields=[form[name] for name in APPLICATION_FIELDS],calculation_fields=[form[name] for name in CALCULATION_FIELDS],simulation_values=[simulation[name] for name in ['VALOR_PRODUTOS','FRETE','SEGURO','OUTRAS_DESPESAS','DESCONTO','QUANTIDADE']],simulation_conditions=[simulation[name] for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product']],history=history),status=response_status)
 
 
 @login_required
@@ -120,3 +120,13 @@ def rule_deactivate(request, pk):
             revision_snapshot(rule,request.user)
             messages.success(request,'Regra inativada. O histórico foi preservado.')
     return redirect('tax_rule_list')
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def legacy_redirect(request, legacy_path=''):
+    target = reverse('tax_rule_list') + legacy_path
+    query = request.META.get('QUERY_STRING')
+    if query:
+        target += '?' + query
+    return redirect(target, preserve_request=True)
