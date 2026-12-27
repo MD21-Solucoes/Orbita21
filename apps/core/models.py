@@ -1,4 +1,5 @@
 from django.db import models
+from .tax_rule_models import TaxCalculationRule, TaxRuleRevision
 from .private_storage import certificate_storage, certificate_path
 from .fiscal_models import FiscalCode, FiscalCatalogLock
 from .catalog_models import Product, Service
