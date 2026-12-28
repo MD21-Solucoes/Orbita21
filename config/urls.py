@@ -10,6 +10,7 @@ from apps.core import customer_import, company_settings_views, tax_rule_views
 from md21_bridge import views as md21_views
 
 urlpatterns = [
+    path('impostos/consulta/<str:kind>/', tax_rule_views.target_lookup, name='tax_rule_target_lookup'),
     path('impostos/', tax_rule_views.rule_list, name='tax_rule_list'),
     path('impostos/nova/', tax_rule_views.rule_edit, name='tax_rule_create'),
     path('impostos/<int:pk>/', tax_rule_views.rule_edit, name='tax_rule_edit'),

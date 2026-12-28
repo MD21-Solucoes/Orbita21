@@ -6,7 +6,7 @@ from django.test import TransactionTestCase
 class TaxScopeMigrationTests(TransactionTestCase):
     def test_existing_scopes_and_versions_are_preserved(self):
         before=('core','0015_tax_calculation_rules')
-        after=('core','0016_tax_rule_product_family_scope')
+        after=('core','0018_tax_scope_labels')
         executor=MigrationExecutor(connection)
         try:
             executor.migrate([before])
@@ -32,6 +32,27 @@ class TaxScopeMigrationTests(TransactionTestCase):
                 rule=Rule.objects.get(pk=pk)
                 self.assertEqual((rule.application_scope,rule.product_id,rule.ncms,rule.version),(expected,product_id,ncms,1))
                 self.assertEqual(Revision.objects.get(rule_id=pk).snapshot,snapshot)
+                self.assertEqual(rule.product_ids,[product_id] if product_id else [])
         finally:
             executor=MigrationExecutor(connection)
             executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_existing_family_and_customer_default_survive_upgrade(self):
+        executor=MigrationExecutor(connection)
+        before=('core','0016_tax_rule_product_family_scope')
+        after=('core','0018_tax_scope_labels')
+        try:
+            executor.migrate([before])
+            apps=executor.loader.project_state([before]).apps
+            Company=apps.get_model('core','Company');Rule=apps.get_model('core','TaxCalculationRule');Customer=apps.get_model('core','Customer')
+            company=Company.objects.create(name='Migração fiscal')
+            rule=Rule.objects.create(company=company,name='Família antiga',tax='icms',application_scope='family',product_family='FERRAGENS',version=3)
+            customer=Customer.objects.create(company=company,name='Cliente anterior')
+            executor=MigrationExecutor(connection);executor.migrate([after])
+            apps=executor.loader.project_state([after]).apps
+            rule=apps.get_model('core','TaxCalculationRule').objects.get(pk=rule.pk)
+            customer=apps.get_model('core','Customer').objects.get(pk=customer.pk)
+            self.assertEqual((rule.product_families,rule.version),(['FERRAGENS'],3))
+            self.assertEqual((customer.tax_contributor,customer.state_registration),('non_contributor',''))
+        finally:
+            executor=MigrationExecutor(connection);executor.migrate(executor.loader.graph.leaf_nodes())

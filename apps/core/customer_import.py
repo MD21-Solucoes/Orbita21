@@ -16,7 +16,7 @@ from .views import context, selected
 
 
 COLUMNS = [(name, label) for name, label in [
-    ('suggested_name', 'Nome sugerido'), ('name', 'Razão social / Nome'), ('trading_name', 'Nome fantasia'), ('customer_type', 'Tipo de pessoa'), ('tax_id', 'CNPJ/CPF'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('email', 'E-mail'), ('website', 'Site'), ('segment', 'Segmento'), ('salesperson', 'Vendedor responsável'), ('status', 'Status'), ('group', 'Grupo'), ('tags', 'Tags'), ('postal_code', 'CEP'), ('address_line', 'Endereço'), ('street_number', 'Número'), ('complement', 'Complemento'), ('neighborhood', 'Bairro'), ('city', 'Cidade'), ('state', 'Estado'), ('notes', 'Observações')]]
+    ('suggested_name', 'Nome sugerido'), ('name', 'Razão social / Nome'), ('trading_name', 'Nome fantasia'), ('customer_type', 'Tipo de pessoa'), ('tax_id', 'CNPJ/CPF'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('email', 'E-mail'), ('website', 'Site'), ('segment', 'Segmento'), ('salesperson', 'Vendedor responsável'), ('status', 'Status'), ('group', 'Grupo'), ('tags', 'Tags'), ('postal_code', 'CEP'), ('address_line', 'Endereço'), ('street_number', 'Número'), ('complement', 'Complemento'), ('neighborhood', 'Bairro'), ('city', 'Cidade'), ('state', 'Estado'), ('notes', 'Observações'), ('state_registration','Inscrição estadual'), ('municipal_registration','Inscrição municipal'), ('suframa_registration','Inscrição SUFRAMA'), ('tax_contributor','Contribuinte do ICMS'), ('fiscal_notes','Observações fiscais para a NF-e'), ('fiscal_notes_on_invoice','Incluir observações fiscais na NF-e')]]
 CONTACT_COLUMNS = [(name, 'Contato - ' + label) for name, label in [('name', 'Nome'), ('role', 'Cargo'), ('email', 'E-mail'), ('phone', 'Telefone'), ('whatsapp', 'WhatsApp'), ('is_primary', 'Principal'), ('notes', 'Observações')]]
 
 
@@ -76,6 +76,10 @@ def import_customers(upload, company):
                         (contact_data if contact else data)[field] = text(cell.value)
                 data['customer_type'] = 'person' if key(data.get('customer_type', '')) in {'person', 'pessoafisica', 'pf'} else 'company'
                 data['status'] = {'ativo': 'Ativo', 'active': 'Ativo', 'inativo': 'Inativo', 'inactive': 'Inativo', 'lead': 'Lead', '': 'Ativo'}.get(key(data.get('status', '')), data.get('status'))
+                if 'tax_contributor' in data:
+                    data['tax_contributor'] = {'contribuinte':'contributor','naocontribuinte':'non_contributor'}.get(key(data['tax_contributor']),data['tax_contributor'])
+                if 'fiscal_notes_on_invoice' in data:
+                    data['fiscal_notes_on_invoice'] = key(data['fiscal_notes_on_invoice']) in {'sim','true','1','yes'}
                 form = CustomerForm(data, company=company)
                 contact_data['is_primary'] = key(contact_data.get('is_primary')) in {'sim', 'true', '1', 'yes'}
                 has_contact = any(v for k, v in contact_data.items() if k != 'is_primary')

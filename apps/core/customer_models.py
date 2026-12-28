@@ -42,6 +42,12 @@ class Customer(models.Model):
     trading_name = models.CharField('Nome fantasia', max_length=180, blank=True)
     suggested_name = models.CharField('Nome sugerido', max_length=180, blank=True)
     tax_id = models.CharField('CNPJ/CPF', max_length=32, blank=True, db_index=True)
+    state_registration = models.CharField('Inscrição estadual', max_length=30, blank=True)
+    municipal_registration = models.CharField('Inscrição municipal', max_length=30, blank=True)
+    suframa_registration = models.CharField('Inscrição SUFRAMA', max_length=20, blank=True)
+    tax_contributor = models.CharField('Contribuinte do ICMS', max_length=20, choices=[('contributor','Contribuinte'),('non_contributor','Não contribuinte')], default='non_contributor')
+    fiscal_notes = models.TextField('Observações fiscais para a NF-e', blank=True, max_length=4000)
+    fiscal_notes_on_invoice = models.BooleanField('Incluir observações fiscais na NF-e', default=True)
     email = models.EmailField('E-mail', blank=True)
     phone = models.CharField('Telefone', max_length=30, blank=True)
     whatsapp = models.CharField('WhatsApp', max_length=30, blank=True)
@@ -73,6 +79,13 @@ class Customer(models.Model):
         indexes = [models.Index(fields=['company', 'name'])]
     def __str__(self):
         return self.suggested_name or self.trading_name or self.name
+    def save(self, *args, **kwargs):
+        self.state_registration = self.state_registration.strip()
+        if not self.state_registration:
+            self.tax_contributor = 'non_contributor'
+            if kwargs.get('update_fields'):
+                kwargs['update_fields'] = set(kwargs['update_fields']) | {'tax_contributor'}
+        return super().save(*args, **kwargs)
     @property
     def formatted_tax_id(self):
         v = self.tax_id

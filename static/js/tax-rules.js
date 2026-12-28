@@ -29,8 +29,8 @@
     const unit = field('calculation_type').value === 'unit';
     const hide = (name, condition) => { const wrapper = form.querySelector(`[data-tax-field="${name}"]`); wrapper.hidden = condition && !wrapper.querySelector('.errorlist'); };
     const scope = field('application_scope').value;
-    const targets = {product:['product'],family:['product_family'],ncm:['ncms'],combined:['product','product_family','ncms']}[scope] || [];
-    ['product','product_family','ncms'].forEach(name => {
+    const targets = {product:['products'],family:['families'],ncm:['ncms'],combined:['products','families','ncms']}[scope] || [];
+    ['products','families','ncms'].forEach(name => {
       const visible = targets.includes(name);
       hide(name, !visible);
       field(name).disabled = !visible;

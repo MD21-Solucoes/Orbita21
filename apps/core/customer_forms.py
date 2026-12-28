@@ -5,6 +5,7 @@ from .models import Customer, Contact, CustomerGroup, CustomerTag, Salesperson, 
 
 
 class CustomerForm(forms.ModelForm):
+    tax_contributor = forms.ChoiceField(label='Contribuinte do ICMS',choices=Customer._meta.get_field('tax_contributor').choices,required=False,widget=forms.RadioSelect)
     status = forms.ChoiceField(label="Status")
     salesperson = forms.CharField(label='Vendedor responsável', max_length=150, required=False, widget=forms.TextInput(attrs={'list': 'salesperson-options'}))
     group = forms.CharField(label='Grupo', max_length=120, required=False, widget=forms.TextInput(attrs={'list': 'group-options'}))
@@ -12,9 +13,14 @@ class CustomerForm(forms.ModelForm):
     class Meta:
         model = Customer
         exclude = ['company', 'owner', 'sync_id', 'created_at', 'updated_at', 'latitude', 'longitude', 'instagram', 'linkedin', 'lead_source']
-        widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'segment': forms.TextInput(attrs={'list': 'segment-options'})}
+        widgets = {'notes': forms.Textarea(attrs={'rows': 4}), 'segment': forms.TextInput(attrs={'list': 'segment-options'}), 'fiscal_notes':forms.Textarea(attrs={'rows':4})}
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
+        fiscal = ['state_registration','municipal_registration','suframa_registration','tax_contributor','fiscal_notes','fiscal_notes_on_invoice']
+        if self.is_bound and not self.data.get('fiscal_data_present') and not any(name in self.data for name in fiscal):
+            self.data = self.data.copy()
+            for name in fiscal: self.data[name] = getattr(self.instance,name)
+        self.fields['fiscal_notes'].help_text = 'Texto destinado às informações complementares da nota fiscal.'
         names = list(CustomerStatus.objects.filter(company=company).values_list('name', flat=True))
         if not names:
             names = ['Lead', 'Ativo', 'Inativo']
@@ -28,6 +34,14 @@ class CustomerForm(forms.ModelForm):
             self.initial['group'] = str(self.instance.group or '')
             self.initial['tags'] = ', '.join(self.instance.tags.values_list('name', flat=True))
         self.fields['tax_id'].widget.attrs['placeholder'] = 'CPF ou CNPJ'
+    def clean(self):
+        data = super().clean()
+        data['state_registration'] = (data.get('state_registration') or '').strip()
+        if not data['state_registration']:
+            data['tax_contributor'] = 'non_contributor'
+        elif not data.get('tax_contributor'):
+            data['tax_contributor'] = 'non_contributor'
+        return data
     def clean_tax_id(self):
         value = re.sub(r'[\s./-]', '', self.cleaned_data['tax_id']).upper()
         if value and not (re.fullmatch(r'\d{11}', value) or re.fullmatch(r'[A-Z0-9]{12}\d{2}', value)):

@@ -113,13 +113,15 @@ def applicability(rule, scenario):
     product = scenario.get('product')
     actual_ncm = re.sub(r'\D','',product.ncm or '') if product else scenario.get('ncm')
     family = product.category.strip() if product else (scenario.get('product_family') or '').strip()
-    if rule.product_family:
-        check('Família de produto', [rule.product_family.strip().casefold()], family.casefold())
-        checks[-1].update(expected=rule.product_family,actual=family or 'Não informada')
+    families = rule.product_families or ([rule.product_family] if rule.product_family else [])
+    if families:
+        check('Família de produto', [value.strip().casefold() for value in families], family.casefold())
+        checks[-1].update(expected=', '.join(families),actual=family or 'Não informada')
     check('NCM', rule.ncms.split(',') if rule.ncms else [], actual_ncm)
-    check('Produto', [rule.product_id] if rule.product_id else [], getattr(product, 'pk', None))
-    if rule.product_id:
-        checks[-1].update(expected=str(rule.product),actual=str(product) if product else 'Não informado')
+    ids = rule.product_ids or ([rule.product_id] if rule.product_id else [])
+    check('Produto', ids, getattr(product, 'pk', None))
+    if ids:
+        checks[-1].update(expected=', '.join(str(value) for value in ids),actual=str(product) if product else 'Não informado')
     date = scenario['operation_date']
     if rule.valid_from or rule.valid_until:
         ok = (not rule.valid_from or date >= rule.valid_from) and (not rule.valid_until or date <= rule.valid_until)

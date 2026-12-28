@@ -12,6 +12,27 @@ if (selection) {
 }
 const form = document.querySelector('[data-customer-form]');
 if (form) {
+  const tabs = [...form.querySelectorAll('[data-customer-tab]')];
+  const activate = name => tabs.forEach(tab => {
+    const active = tab.dataset.customerTab === name;
+    tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+    document.getElementById('customer-'+tab.dataset.customerTab+'-panel').hidden=!active;
+  });
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>activate(tab.dataset.customerTab));
+    tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%tabs.length;if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;if(next!==undefined){event.preventDefault();activate(tabs[next].dataset.customerTab);tabs[next].focus();}});
+  });
+  const fiscalPanel=document.getElementById('customer-fiscal-panel');
+  if(tabs.length)activate(fiscalPanel?.querySelector('.errorlist')?'fiscal':'main');
+  const registration=form.querySelector('[name=state_registration]');
+  const updateContributor=()=>{
+    const empty=!registration.value.trim();
+    const contributor=form.querySelector('[name=tax_contributor][value=contributor]');
+    const nonContributor=form.querySelector('[name=tax_contributor][value=non_contributor]');
+    if(empty)nonContributor.checked=true;
+    contributor.disabled=empty;
+  };
+  if(registration){registration.addEventListener('input',updateContributor);registration.addEventListener('change',updateContributor);updateContributor();}
   const input = name => form.querySelector(`[name="${name}"]`);
   const setValue = (name, value) => { const field = input(name); if (field && value != null) field.value = value; };
   const sections = form.querySelectorAll('[data-customer-section]');

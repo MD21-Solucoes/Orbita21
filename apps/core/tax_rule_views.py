@@ -19,7 +19,7 @@ def revision_snapshot(rule, user):
     for field in rule._meta.concrete_fields:
         value = getattr(rule, field.attname)
         if field.name in {'id','company','created_at','updated_at'}: continue
-        snapshot[field.name] = value if value is None or type(value) in (str,int,bool) else str(value)
+        snapshot[field.name] = value if value is None or type(value) in (str,int,bool,list,dict) else str(value)
     base, amount = rule_formulas(rule)
     snapshot.update(effective_base_formula=base, effective_amount_formula=amount)
     TaxRuleRevision.objects.create(rule=rule, version=rule.version, snapshot=snapshot, created_by=user)
@@ -130,3 +130,31 @@ def legacy_redirect(request, legacy_path=''):
     if query:
         target += '?' + query
     return redirect(target, preserve_request=True)
+
+@login_required
+@require_GET
+def target_lookup(request, kind):
+    from django.http import JsonResponse, Http404
+    from django.db.models import Count
+    from .models import Product
+    from .tax_rule_forms import family_choices
+    company = selected(request)
+    if not company: return JsonResponse({'error':'Selecione uma empresa.'},status=400)
+    query = request.GET.get('q','').strip()[:200]
+    if kind == 'products':
+        items = Product.objects.filter(company=company,is_active=True)
+        if query: items = items.filter(Q(name__icontains=query)|Q(sku__icontains=query))
+        page = Paginator(items.order_by('name','pk'),30).get_page(request.GET.get('page'))
+        results = [{'id':item.pk,'code':item.sku or str(item.pk),'description':item.name,'value':str(item.pk),'selectable':True} for item in page]
+    elif kind == 'families':
+        counts = {}
+        for item in Product.objects.filter(company=company,is_active=True).exclude(category='').values('category').annotate(total=Count('pk')):
+            key = item['category'].strip().casefold()
+            counts[key] = counts.get(key,0) + item['total']
+        items = [(value,label) for value,label in family_choices(company)[1:] if query.casefold() in label.casefold()]
+        page = Paginator(items,30).get_page(request.GET.get('page'))
+        results = [{'id':value,'code':label,'description':f"{counts.get(value.casefold(),0)} produto(s)",'value':value,'selectable':True} for value,label in page]
+    else: raise Http404
+    response = JsonResponse({'results':results,'page':page.number,'pages':page.paginator.num_pages,'total':page.paginator.count})
+    response['Cache-Control']='private, no-store'
+    return response

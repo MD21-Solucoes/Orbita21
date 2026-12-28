@@ -140,3 +140,31 @@ class CustomerTests(TestCase):
         from .customer_import import COLUMNS
         self.assertNotIn('latitude',[name for name,label in COLUMNS])
         self.assertNotIn('longitude',[name for name,label in COLUMNS])
+    def test_customer_fiscal_tab_fields_and_persistence(self):
+        page=self.client.get(reverse('customer_create'))
+        self.assertContains(page,'data-customer-tab="fiscal"')
+        data=self.data(fiscal_data_present='1',state_registration='123456',municipal_registration='987',suframa_registration='1234',tax_contributor='contributor',fiscal_notes='Texto para a nota',fiscal_notes_on_invoice='on',notes='Apenas interno')
+        response=self.client.post(reverse('customer_create'),data)
+        self.assertEqual(response.status_code,302)
+        customer=Customer.objects.get(company=self.company)
+        self.assertEqual((customer.state_registration,customer.municipal_registration,customer.suframa_registration),('123456','987','1234'))
+        self.assertEqual((customer.tax_contributor,customer.fiscal_notes,customer.fiscal_notes_on_invoice),('contributor','Texto para a nota',True))
+        self.assertEqual(customer.notes,'Apenas interno')
+        self.assertContains(self.client.get(reverse('customer_detail',args=[customer.pk])),'Texto para a nota')
+
+    def test_empty_state_registration_forces_non_contributor(self):
+        data=self.data(fiscal_data_present='1',state_registration='  ',tax_contributor='contributor',fiscal_notes='Não publicar',fiscal_notes_on_invoice='')
+        self.assertEqual(self.client.post(reverse('customer_create'),data).status_code,302)
+        customer=Customer.objects.get(company=self.company)
+        self.assertEqual(customer.tax_contributor,'non_contributor')
+        self.assertFalse(customer.fiscal_notes_on_invoice)
+        customer.tax_contributor='contributor';customer.save()
+        customer.refresh_from_db();self.assertEqual(customer.tax_contributor,'non_contributor')
+
+    def test_old_form_submissions_preserve_customer_fiscal_data(self):
+        from .customer_forms import CustomerForm
+        customer=Customer.objects.create(company=self.company,name='Anterior',state_registration='123',tax_contributor='contributor',fiscal_notes='Preservar',fiscal_notes_on_invoice=True)
+        form=CustomerForm(self.data(),company=self.company,instance=customer)
+        self.assertTrue(form.is_valid(),form.errors)
+        form.save();customer.refresh_from_db()
+        self.assertEqual((customer.state_registration,customer.tax_contributor,customer.fiscal_notes,customer.fiscal_notes_on_invoice),('123','contributor','Preservar',True))

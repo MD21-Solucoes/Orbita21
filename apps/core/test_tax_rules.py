@@ -116,7 +116,7 @@ class TaxRuleWorkflowTests(TestCase):
         self.assertEqual(form.cleaned_data['ncms'],'12345678')
         self.assertEqual(form.cleaned_data['cfops'],'5102,6102')
         form = TaxRuleForm(dict(data,product=str(product.pk)),company=self.company)
-        self.assertIn('product',form.errors)
+        self.assertIn('products',form.errors)
 
     def test_optimistic_conflict_preserves_existing_revision(self):
         rule = self.create_rule()
@@ -199,7 +199,7 @@ class TaxRuleWorkflowTests(TestCase):
         self.assertEqual(response.url,reverse('tax_rule_edit',args=[rule.pk]))
         self.assertContains(self.client.get(response.url),'CADASTROS · IMPOSTOS')
     def test_scope_targets_require_selection_and_clear_stale_fields(self):
-        for scope, field in [('product','product'),('family','product_family'),('ncm','ncms')]:
+        for scope, field in [('product','products'),('family','families'),('ncm','ncms')]:
             form=TaxRuleForm(dict(self.data,application_scope=scope),company=self.company)
             self.assertIn(field,form.errors)
         product=Product.objects.create(company=self.company,name='Parafuso',category='Ferragens',ncm='12345678')
@@ -245,7 +245,7 @@ class TaxRuleWorkflowTests(TestCase):
         self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
         data['product_family']='SEGREDO ESTRANGEIRO'
         response=self.client.post(reverse('tax_rule_create'),data)
-        self.assertIn('product_family',response.context['form'].errors)
+        self.assertIn('families',response.context['form'].errors)
 
     def test_product_scope_matches_only_selected_product(self):
         first=Product.objects.create(company=self.company,name='A',category='Mesma familia',ncm='12345678')
@@ -265,3 +265,47 @@ class TaxRuleWorkflowTests(TestCase):
         self.client.post(reverse('tax_rule_duplicate',args=[rule.pk]))
         copy=TaxCalculationRule.objects.exclude(pk=rule.pk).get()
         self.assertEqual((copy.application_scope,copy.product_family),('family',product.category))
+    def test_multiple_products_and_families_are_saved_simulated_and_versioned(self):
+        first=Product.objects.create(company=self.company,name='A',category='Familia A',ncm='12345678')
+        second=Product.objects.create(company=self.company,name='B',category='Familia B',ncm='87654321')
+        for scope,targets in [('product',{'products':[str(first.pk),str(second.pk)]}),('family',{'families':[first.category,second.category]})]:
+            data=dict(self.data,application_scope=scope,name='Multiplos '+scope,**targets)
+            response=self.client.post(reverse('tax_rule_create'),data)
+            self.assertEqual(response.status_code,302)
+            rule=TaxCalculationRule.objects.get(name=data['name'])
+            if scope=='product':self.assertEqual(set(rule.product_ids),{first.pk,second.pk})
+            else:self.assertEqual(set(rule.product_families),{first.category,second.category})
+            snap=rule.revisions.get().snapshot
+            self.assertIsInstance(snap['product_ids'],list)
+            self.assertIsInstance(snap['product_families'],list)
+            for product in [first,second]:
+                simulation=dict(data,**self.scenario,action='simulate')
+                simulation['sim-product']=str(product.pk)
+                response=self.client.post(reverse('tax_rule_create'),simulation)
+                self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
+            self.client.post(reverse('tax_rule_duplicate',args=[rule.pk]))
+            copy=TaxCalculationRule.objects.get(name=rule.name+' (cópia)')
+            self.assertEqual((copy.product_ids,copy.product_families),(rule.product_ids,rule.product_families))
+
+    def test_multiple_targets_reject_foreign_items_and_lookup_is_scoped(self):
+        own=Product.objects.create(company=self.company,name='Próprio',category='Familia local')
+        foreign=Product.objects.create(company=self.other,name='Segredo externo',category='Familia secreta')
+        response=self.client.post(reverse('tax_rule_create'),dict(self.data,application_scope='product',products=[str(own.pk),str(foreign.pk)]))
+        self.assertIn('products',response.context['form'].errors)
+        response=self.client.post(reverse('tax_rule_create'),dict(self.data,application_scope='family',families=[own.category,foreign.category]))
+        self.assertIn('families',response.context['form'].errors)
+        products=self.client.get(reverse('tax_rule_target_lookup',args=['products'])).json()['results']
+        self.assertEqual([item['value'] for item in products],[str(own.pk)])
+        families=self.client.get(reverse('tax_rule_target_lookup',args=['families'])).json()['results']
+        self.assertEqual([item['value'] for item in families],[own.category])
+        self.assertEqual(self.client.get(reverse('tax_rule_target_lookup',args=['bad'])).status_code,404)
+        self.assertEqual(self.client.post(reverse('tax_rule_target_lookup',args=['products'])).status_code,405)
+
+    def test_target_lookup_search_and_pagination(self):
+        Product.objects.bulk_create([Product(company=self.company,name=f'Produto {index:02}',sku=f'C{index:02}',category='Grupo') for index in range(31)])
+        url=reverse('tax_rule_target_lookup',args=['products'])
+        first=self.client.get(url).json()
+        second=self.client.get(url,{'page':2}).json()
+        self.assertEqual((first['total'],len(first['results']),len(second['results'])),(31,30,1))
+        self.assertEqual(self.client.get(url,{'q':'C05'}).json()['total'],1)
+        self.assertIn('no-store',self.client.get(url).headers['Cache-Control'])

@@ -10,7 +10,7 @@ from .tax_rule_engine import parse_formula, FormulaError, INPUTS
 STATES = [(value, value) for value in 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split()]
 ALL_STATES = [('', 'Todas as UFs')] + STATES
 GENERAL_FIELDS = ['name','tax','status','description','valid_from','valid_until']
-APPLICATION_FIELDS = ['tax_regime','origin_state','destination_state','operation','recipient','cfops','application_scope','product','product_family','ncms','fiscal_code','classification']
+APPLICATION_FIELDS = ['tax_regime','origin_state','destination_state','operation','recipient','cfops','application_scope','products','families','ncms','fiscal_code','classification']
 CALCULATION_FIELDS = ['calculation_mode','calculation_type','rate','reduction','unit_amount','include_freight','include_insurance','include_other','subtract_discount','base_formula','amount_formula']
 
 
@@ -18,11 +18,13 @@ def codes(value, digits, label, single=False):
     if not value.strip(): return ''
     parts = re.split(r'[,;\n]+', value)
     result = []
+    seen = set()
     for part in parts:
         code = re.sub(r'[.\s/-]', '', part)
         if not re.fullmatch(r'\d{'+str(digits)+'}', code):
             raise forms.ValidationError(f'Informe {label} com {digits} dígitos'+('.' if single else ', separados por vírgula.'))
-        if code not in result: result.append(code)
+        if code not in seen:
+            result.append(code); seen.add(code)
     if single and len(result) != 1: raise forms.ValidationError('Informe apenas um código.')
     return ','.join(result)
 
@@ -30,14 +32,15 @@ def codes(value, digits, label, single=False):
 def family_choices(company, existing=''):
     values = Product.objects.filter(company=company, is_active=True).exclude(category='').values_list('category',flat=True).order_by('category').distinct()
     names = {}
-    for name in list(values) + ([existing] if existing else []):
+    for name in list(values) + (list(existing) if isinstance(existing,(list,tuple)) else [existing] if existing else []):
         name = name.strip()
         if name: names.setdefault(name.casefold(),name)
     return [('', 'Selecione uma família')] + [(name,name) for name in sorted(names.values(),key=str.casefold)]
 
 
 class TaxRuleForm(forms.ModelForm):
-    product_family = forms.ChoiceField(label='Família de produto', required=False)
+    products = forms.ModelMultipleChoiceField(label='Produtos',queryset=Product.objects.none(),required=False,widget=forms.SelectMultiple(attrs={'class':'tax-target-select'}))
+    families = forms.MultipleChoiceField(label='Famílias de produto',required=False,widget=forms.SelectMultiple(attrs={'class':'tax-target-select'}))
     revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     origin_state = forms.ChoiceField(label='UF de origem', choices=ALL_STATES, required=False)
     destination_state = forms.ChoiceField(label='UF de destino', choices=ALL_STATES, required=False)
@@ -50,29 +53,37 @@ class TaxRuleForm(forms.ModelForm):
     def __init__(self, *args, company, **kwargs):
         data = args[0] if args else kwargs.get('data')
         legacy_combined = False
-        if data is not None and 'application_scope' not in data:
+        if data is not None:
             data = data.copy()
-            filled = [key for key in ['product','product_family','ncms'] if data.get(key)]
-            scope = 'combined' if len(filled)>1 else {'product':'product','product_family':'family','ncms':'ncm'}.get(filled[0],'all') if filled else 'all'
-            data['application_scope'] = scope
-            legacy_combined = scope == 'combined'
+            def set_values(name, values):
+                if hasattr(data,'setlist'): data.setlist(name,values)
+                else: data[name] = values
+            if 'products' not in data and data.get('product'): set_values('products',[data['product']])
+            if 'families' not in data and data.get('product_family'): set_values('families',[data['product_family']])
+            if 'application_scope' not in data:
+                filled = [name for name in ['products','families','ncms'] if data.get(name)]
+                scope = 'combined' if len(filled)>1 else {'products':'product','families':'family','ncms':'ncm'}.get(filled[0],'all') if filled else 'all'
+                data['application_scope'] = scope
+                legacy_combined = scope == 'combined'
             if args: args = (data,) + args[1:]
             else: kwargs['data'] = data
         super().__init__(*args, **kwargs)
         self.instance.company = company
-        self.fields['product_family'].choices = family_choices(company,self.instance.product_family)
+        ids = self.instance.product_ids or ([self.instance.product_id] if self.instance.product_id else [])
+        families = self.instance.product_families or ([self.instance.product_family] if self.instance.product_family else [])
+        self.initial['products'] = ids
+        self.initial['families'] = families
+        self.fields['products'].queryset = Product.objects.filter(company=company).filter(Q(is_active=True) | Q(pk__in=ids))
+        self.fields['families'].choices = family_choices(company,families)[1:]
+        self.fields['families'].help_text = 'Marque uma ou mais famílias dos produtos desta empresa.'
         if self.instance.application_scope != 'combined' and not legacy_combined:
             self.fields['application_scope'].choices = [(value,label) for value,label in self.fields['application_scope'].choices if value != 'combined']
-        self.fields['product'].queryset = Product.objects.filter(company=company).filter(Q(is_active=True) | Q(pk=self.instance.product_id))
-        self.fields['product'].empty_label = 'Selecione um produto'
-        self.fields['product_family'].help_text = 'Famílias cadastradas nos produtos desta empresa.'
         self.fields['revision'].initial = self.instance.version or 0
         if data is not None:
-            scope = data.get('application_scope','all')
-            keep = {'product':{'product'},'family':{'product_family'},'ncm':{'ncms'},'combined':{'product','product_family','ncms'}}.get(scope,set())
-            for name in {'product','product_family','ncms'} - keep:
+            keep = {'product':{'products'},'family':{'families'},'ncm':{'ncms'},'combined':{'products','families','ncms'}}.get(data.get('application_scope','all'),set())
+            for name in {'products','families','ncms'} - keep:
                 self.fields[name].disabled = True
-                self.initial[name] = None if name == 'product' else ''
+                self.initial[name] = '' if name == 'ncms' else []
         for name in ['tax_regime','operation','recipient']:
             self.fields[name].choices = [('', 'Todos')] + list(self.fields[name].choices)[1:]
         self.fields['cfops'].help_text = 'Códigos completos, separados por vírgula. Em branco: todos.'
@@ -87,9 +98,15 @@ class TaxRuleForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         scope = data.get('application_scope')
-        target = {'product':'product','family':'product_family','ncm':'ncms'}.get(scope)
+        target = {'product':'products','family':'families','ncm':'ncms'}.get(scope)
         if target and not data.get(target) and target not in self.errors:
-            self.add_error(target,'Selecione um produto.' if target == 'product' else 'Selecione uma família.' if target == 'product_family' else 'Informe pelo menos um NCM.')
+            self.add_error(target,'Selecione pelo menos um produto.' if target == 'products' else 'Selecione pelo menos uma família.' if target == 'families' else 'Informe pelo menos um NCM.')
+        products = list(data.get('products') or [])
+        families = list(data.get('families') or [])
+        self.instance.product_ids = [item.pk for item in products]
+        self.instance.product_families = families
+        self.instance.product = products[0] if products else None
+        self.instance.product_family = families[0] if families else ''
         if data.get('valid_from') and data.get('valid_until') and data['valid_until'] < data['valid_from']:
             self.add_error('valid_until','A data final deve ser igual ou posterior à inicial.')
         for name in ['rate','reduction','unit_amount']:

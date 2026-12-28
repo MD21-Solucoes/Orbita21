@@ -1,85 +1,83 @@
 (() => {
  const dialog=document.getElementById('fiscal-picker-dialog');
  if(!dialog)return;
- const search=dialog.querySelector('[data-fiscal-search]');
- const query=search.querySelector('[name=q]');
- const results=dialog.querySelector('[data-fiscal-results]');
- const status=dialog.querySelector('[data-fiscal-status]');
- const error=dialog.querySelector('[data-fiscal-error]');
- const previous=dialog.querySelector('[data-fiscal-previous]');
- const next=dialog.querySelector('[data-fiscal-next]');
- const pageLabel=dialog.querySelector('[data-fiscal-page]');
- const manage=dialog.querySelector('[data-fiscal-manage]');
- let opener=null,page=1,pages=1,controller=null,requestNumber=0;
- const load=async requestedPage=>{
-  const number=++requestNumber;
-  controller?.abort();controller=new AbortController();
-  previous.disabled=true;next.disabled=true;error.hidden=true;
-  results.replaceChildren();pageLabel.textContent='';status.textContent='Buscando códigos...';
-  const url=new URL(opener.dataset.lookupUrl,location.origin);
-  url.searchParams.set('q',query.value.trim());url.searchParams.set('page',requestedPage);
-  try{
-   const response=await fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'},signal:controller.signal});
-   if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Sua sessão pode ter expirado. Atualize a página e tente novamente.');
-   const data=await response.json();
-   if(number!==requestNumber||!dialog.open)return;
-   if(!response.ok)throw new Error(data.error||'Não foi possível consultar os códigos.');
-   page=data.page;pages=data.pages;
-   status.textContent=`${data.total} código(s) encontrado(s).`;
-   data.results.forEach(item=>{
-    const row=document.createElement('tr');
-    const code=document.createElement('td');code.textContent=item.code;
-    const description=document.createElement('td');description.textContent=item.description||'—';
-    const action=document.createElement('td');
-    const select=document.createElement('button');select.type='button';select.className='orders-button';
-    const field=document.getElementById(opener.dataset.target);
-    const multiple=opener.dataset.multiple==='true';
-    const key=value=>value.replace(/[.\s/-]/g,'');
-    const alreadyAdded=multiple&&item.selectable&&field.value.split(/[,;\n]+/).filter(value=>value.trim()).some(value=>key(value)===key(item.value));
-    select.textContent=multiple?(alreadyAdded?'Adicionado':'Adicionar'):'Selecionar';
-    select.disabled=!item.selectable||alreadyAdded;
-    select.setAttribute('aria-label',`Selecionar ${item.code}`);
-    if(item.reason)select.title=item.reason;
-    select.addEventListener('click',()=>{
-     const field=document.getElementById(opener.dataset.target);
-     if(field.disabled||field.readOnly)return;
-     if(multiple){
-      const entries=field.value.split(/[,;\n]+/).map(value=>value.trim()).filter(Boolean);
-      if(!entries.some(value=>key(value)===key(item.value)))entries.push(item.value);
-      const normalized=entries.map(value=>{const digits=key(value);return /^\d{8}$/.test(digits)?`${digits.slice(0,4)}.${digits.slice(4,6)}.${digits.slice(6)}`:value;});
-      const value=[...new Map(normalized.map(value=>[key(value)||value,value])).values()].join(', ');
-      if(field.maxLength>0&&value.length>field.maxLength){error.textContent='O limite de códigos deste campo foi atingido. Remova algum código antes de adicionar outro.';error.hidden=false;return;}
-      field.value=value;select.textContent='Adicionado';select.disabled=true;
-      dialog.querySelector('[data-fiscal-selection-status]').textContent=`${item.value} adicionado à regra. Você pode selecionar outros códigos ou concluir a busca.`;
-     }else{field.value=item.value;}
-     field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
-     if(!multiple){dialog.close();field.focus();}
-    });
-    action.append(select);row.append(code,description,action);results.append(row);
-   });
-   if(!data.results.length){const row=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=3;cell.className='empty-row';cell.textContent='Nenhum código encontrado. Cadastre os códigos em Parâmetros fiscais.';row.append(cell);results.append(row);}
-   previous.disabled=page<=1;next.disabled=page>=pages;
-   pageLabel.textContent=`Página ${page} de ${pages}`;
-  }catch(failure){
-   if(number!==requestNumber||failure.name==='AbortError')return;
-   status.textContent='';error.textContent=failure.message||'Não foi possível consultar os códigos.';error.hidden=false;
+ const get=name=>dialog.querySelector(`[data-fiscal-${name}]`);
+ const search=get('search'),query=search.querySelector('[name=q]'),results=get('results'),status=get('status'),error=get('error');
+ const previous=get('previous'),next=get('next'),pageLabel=get('page'),manage=get('manage'),apply=get('apply'),selectPage=get('select-page');
+ let opener=null,field=null,multiple=false,page=1,pages=1,controller=null,requestNumber=0,selected=new Map(),visible=[];
+ const isOptions=()=>field?.tagName==='SELECT'&&field.multiple;
+ const key=value=>opener?.dataset.fiscalPicker==='ncm'?String(value).replace(/[.\s/-]/g,''):String(value);
+ const readSelection=()=>isOptions()?[...field.selectedOptions].map(option=>[option.value,{value:option.value,label:option.textContent}]):field.value.split(/[,;\n]+/).map(value=>value.trim()).filter(Boolean).map(value=>[key(value),{value,label:value}]);
+ const updateSummary=target=>{
+  const summary=document.querySelector(`[data-fiscal-summary="${target.id}"]`);
+  if(!summary)return;
+  const options=[...target.selectedOptions];
+  summary.textContent=options.length?`${options.length} selecionado(s): ${options.slice(0,3).map(option=>option.textContent).join(', ')}${options.length>3?'…':''}`:'Nenhum item selecionado';
+ };
+ document.querySelectorAll('select.tax-target-select').forEach(updateSummary);
+ const refreshChecks=()=>{
+  const checkboxes=[...results.querySelectorAll('[data-fiscal-choice]')];
+  checkboxes.forEach(checkbox=>checkbox.checked=selected.has(checkbox.dataset.selectionKey));
+  const available=checkboxes.filter(checkbox=>!checkbox.disabled),count=available.filter(checkbox=>checkbox.checked).length;
+  selectPage.checked=available.length>0&&count===available.length;selectPage.indeterminate=count>0&&count<available.length;selectPage.disabled=!available.length;
+  get('selection-status').textContent=`${selected.size} item(ns) marcado(s). As marcações são mantidas ao buscar e trocar de página. Clique em Aplicar seleção para confirmar.`;
+  const chips=get('selected-list');chips.replaceChildren();
+  [...selected.entries()].slice(0,30).forEach(([id,item])=>{
+   const button=document.createElement('button');button.type='button';button.className='fiscal-selection-chip';button.textContent=item.label+' ×';button.setAttribute('aria-label','Desmarcar '+item.label);
+   button.addEventListener('click',()=>{selected.delete(id);refreshChecks();});chips.append(button);
+  });
+  if(selected.size>30){const text=document.createElement('span');text.textContent=`e mais ${selected.size-30} marcado(s)`;chips.append(text);}
+ };
+ const writeSelection=()=>{
+  if(field.disabled||field.readOnly)return;
+  if(isOptions()){
+   [...field.options].forEach(option=>option.selected=selected.has(option.value));
+   const existing=new Set([...field.options].map(option=>option.value));
+   selected.forEach(item=>{if(!existing.has(item.value))field.add(new Option(item.label,item.value,true,true));});
+   updateSummary(field);
+  }else{
+   const value=[...selected.values()].map(item=>{const digits=key(item.value);return /^\d{8}$/.test(digits)?`${digits.slice(0,4)}.${digits.slice(4,6)}.${digits.slice(6)}`:item.value;}).join(', ');
+   if(field.maxLength>0&&value.length>field.maxLength){error.textContent='A seleção ultrapassou o limite deste campo. Desmarque alguns itens para continuar.';error.hidden=false;return;}
+   field.value=value;
   }
+  field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();
+ };
+ const load=async requestedPage=>{
+  const number=++requestNumber;controller?.abort();controller=new AbortController();
+  previous.disabled=true;next.disabled=true;selectPage.disabled=true;error.hidden=true;results.replaceChildren();pageLabel.textContent='';status.textContent='Buscando...';visible=[];
+  const url=new URL(opener.dataset.lookupUrl,location.origin);url.searchParams.set('q',query.value.trim());url.searchParams.set('page',requestedPage);
+  try{
+   const response=await fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'},signal:controller.signal});
+   if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Sua sessão pode ter expirado. Atualize a página e tente novamente.');
+   const data=await response.json();if(number!==requestNumber||!dialog.open)return;
+   if(!response.ok)throw new Error(data.error||'Não foi possível realizar a busca.');
+   page=data.page;pages=data.pages;visible=data.results;status.textContent=`${data.total} item(ns) encontrado(s).`;
+   visible.forEach(item=>{
+    const row=document.createElement('tr'),code=document.createElement('td'),description=document.createElement('td');code.textContent=item.code;description.textContent=item.description||'—';
+    if(multiple){
+     const cell=document.createElement('td'),checkbox=document.createElement('input');cell.className='fiscal-check-column';checkbox.type='checkbox';checkbox.dataset.fiscalChoice='';checkbox.dataset.selectionKey=key(item.value);checkbox.checked=selected.has(key(item.value));checkbox.disabled=!item.selectable;checkbox.setAttribute('aria-label','Marcar '+item.code);
+     if(item.reason)checkbox.title=item.reason;
+     checkbox.addEventListener('change',()=>{const id=key(item.value);if(checkbox.checked)selected.set(id,{value:item.value,label:opener.dataset.fiscalPicker==='products'?item.description:item.code});else selected.delete(id);refreshChecks();});cell.append(checkbox);row.append(cell,code,description);
+    }else{
+     const cell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='orders-button';button.textContent='Selecionar';button.disabled=!item.selectable;button.setAttribute('aria-label','Selecionar '+item.code);if(item.reason)button.title=item.reason;
+     button.addEventListener('click',()=>{if(field.disabled||field.readOnly)return;field.value=item.value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();});cell.append(button);row.append(code,description,cell);
+    }
+    results.append(row);
+   });
+   if(!visible.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=3;cell.textContent='Nenhum item encontrado.';row.append(cell);results.append(row);}
+   previous.disabled=page<=1;next.disabled=page>=pages;pageLabel.textContent=`Página ${page} de ${pages}`;
+   if(multiple)refreshChecks();
+  }catch(failure){if(number!==requestNumber||failure.name==='AbortError')return;status.textContent='';error.textContent=failure.message||'Não foi possível realizar a busca.';error.hidden=false;}
  };
  document.querySelectorAll('[data-fiscal-picker]').forEach(button=>button.addEventListener('click',()=>{
-  const field=document.getElementById(button.dataset.target);
-  if(!field||field.disabled||field.readOnly)return;
-  opener=button;
-  const selectionStatus=dialog.querySelector('[data-fiscal-selection-status]');
-  selectionStatus.textContent=button.dataset.multiple==='true'?'Selecione os NCMs que devem fazer parte desta regra. Os códigos serão adicionados sem substituir os atuais.':'';
-  selectionStatus.hidden=button.dataset.multiple!=='true';
-  dialog.querySelector('[data-fiscal-close]').textContent=button.dataset.multiple==='true'?'Concluir ×':'Fechar ×';
-  const kind=button.dataset.fiscalPicker.toUpperCase();
-  dialog.querySelector('#fiscal-picker-title').textContent=`Buscar ${kind}`;
-  manage.href=button.dataset.manageUrl;manage.textContent=`Abrir cadastro de ${kind} ↗`;
-  query.value='';dialog.showModal();query.focus();load(1);
+  field=document.getElementById(button.dataset.target);if(!field||field.disabled||field.readOnly)return;
+  opener=button;multiple=button.dataset.multiple==='true';selected=new Map(multiple?readSelection():[]);
+  const kind=button.dataset.fiscalPicker,label={products:'produtos',families:'famílias de produtos',ncm:'NCM',cest:'CEST'}[kind]||kind.toUpperCase();
+  document.getElementById('fiscal-picker-title').textContent=`Buscar ${label}`;
+  manage.href=button.dataset.manageUrl;manage.textContent=kind==='products'||kind==='families'?'Abrir cadastro de produtos ↗':`Abrir cadastro de ${label} ↗`;
+  get('code-heading').textContent=kind==='families'?'Família':'Código';get('check-column').hidden=!multiple;get('action-column').hidden=multiple;get('selection-panel').hidden=!multiple;apply.hidden=!multiple;get('close').textContent=multiple?'Cancelar ×':'Fechar ×';
+  query.value='';dialog.showModal();query.focus();if(multiple)refreshChecks();load(1);
  }));
- search.addEventListener('submit',event=>{event.preventDefault();load(1);});
- previous.addEventListener('click',()=>load(page-1));next.addEventListener('click',()=>load(page+1));
- dialog.querySelector('[data-fiscal-close]').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{++requestNumber;controller?.abort();opener?.focus();});
+ selectPage.addEventListener('change',()=>{const checked=selectPage.checked;visible.filter(item=>item.selectable).forEach(item=>{const id=key(item.value);if(checked)selected.set(id,{value:item.value,label:opener.dataset.fiscalPicker==='products'?item.description:item.code});else selected.delete(id);});refreshChecks();});
+ apply.addEventListener('click',writeSelection);search.addEventListener('submit',event=>{event.preventDefault();load(1);});previous.addEventListener('click',()=>load(page-1));next.addEventListener('click',()=>load(page+1));get('close').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{++requestNumber;controller?.abort();opener?.focus();});
 })();

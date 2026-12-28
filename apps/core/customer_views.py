@@ -79,7 +79,7 @@ def customer_edit(request, pk=None):
             ('commercial', 'Contato e comercial', 'phone', ['phone', 'whatsapp', 'email', 'website', 'segment', 'salesperson', 'status', 'group', 'tags']),
             ('address', 'Endereço', 'pin', ['postal_code', 'address_line', 'street_number', 'complement', 'neighborhood', 'city', 'state']),
         ]
-        return render(request, 'customers/form.html', context(company, active='clientes', customer=customer, form=form, formset=formset, sections=[{'key': key, 'title': title, 'icon': icon, 'fields': [form[field] for field in names]} for key, title, icon, names in sections], **options(company)))
+        return render(request, 'customers/form.html', context(company, active='clientes', customer=customer, form=form, formset=formset, fiscal_fields=[form[name] for name in ['state_registration','municipal_registration','suframa_registration','tax_contributor','fiscal_notes','fiscal_notes_on_invoice']], sections=[{'key': key, 'title': title, 'icon': icon, 'fields': [form[field] for field in names]} for key, title, icon, names in sections], **options(company)))
 
 
 @login_required
