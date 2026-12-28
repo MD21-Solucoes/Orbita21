@@ -198,3 +198,70 @@ class TaxRuleWorkflowTests(TestCase):
         response=self.client.get(f'/configuracoes/regras-de-impostos/{rule.pk}/')
         self.assertEqual(response.url,reverse('tax_rule_edit',args=[rule.pk]))
         self.assertContains(self.client.get(response.url),'CADASTROS · IMPOSTOS')
+    def test_scope_targets_require_selection_and_clear_stale_fields(self):
+        for scope, field in [('product','product'),('family','product_family'),('ncm','ncms')]:
+            form=TaxRuleForm(dict(self.data,application_scope=scope),company=self.company)
+            self.assertIn(field,form.errors)
+        product=Product.objects.create(company=self.company,name='Parafuso',category='Ferragens',ncm='12345678')
+        data=dict(self.data,application_scope='product',product=str(product.pk))
+        self.assertEqual(self.client.post(reverse('tax_rule_create'),data).status_code,302)
+        rule=TaxCalculationRule.objects.get(company=self.company)
+        data.update(revision='1',application_scope='family',product_family=product.category,ncms='99999999')
+        self.assertEqual(self.client.post(reverse('tax_rule_edit',args=[rule.pk]),data).status_code,302)
+        rule.refresh_from_db()
+        self.assertEqual((rule.application_scope,rule.product_family,rule.product_id,rule.ncms),('family','FERRAGENS',None,''))
+        self.assertEqual(rule.revisions.get(version=1).snapshot['product'],product.pk)
+
+    def test_family_and_ncm_come_from_simulation_product(self):
+        product=Product.objects.create(company=self.company,name='Parafuso',category='Ferragens',ncm='1234.56.78')
+        other=Product.objects.create(company=self.company,name='Cabo',category='Eletricos',ncm='87654321')
+        data=dict(self.data,**self.scenario,action='simulate',application_scope='family',product_family=product.category)
+        data['sim-product']=str(product.pk)
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
+        data['sim-product']=str(other.pk)
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'mismatch')
+        data.update(application_scope='ncm',ncms='1234.56.78')
+        data['sim-product']=str(product.pk)
+        data['sim-ncm']='00000000'
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
+        self.assertEqual(response.context['simulation_form'].cleaned_data['ncm'],'12345678')
+        product.ncm='';product.save(update_fields=['ncm'])
+        data['sim-ncm']='12345678'
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'missing')
+
+    def test_manual_family_simulation_and_family_choices_are_company_scoped(self):
+        product=Product.objects.create(company=self.company,name='Parafuso',category='Ferragens')
+        Product.objects.create(company=self.other,name='Outro',category='Segredo estrangeiro')
+        response=self.client.get(reverse('tax_rule_create'))
+        self.assertContains(response,'FERRAGENS')
+        self.assertNotContains(response,'SEGREDO ESTRANGEIRO')
+        data=dict(self.data,**self.scenario,action='simulate',application_scope='family',product_family=product.category)
+        data['sim-product_family']=product.category
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
+        data['product_family']='SEGREDO ESTRANGEIRO'
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertIn('product_family',response.context['form'].errors)
+
+    def test_product_scope_matches_only_selected_product(self):
+        first=Product.objects.create(company=self.company,name='A',category='Mesma familia',ncm='12345678')
+        second=Product.objects.create(company=self.company,name='B',category='Mesma familia',ncm='12345678')
+        data=dict(self.data,**self.scenario,action='simulate',application_scope='product',product=str(first.pk))
+        data['sim-product']=str(first.pk)
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'ok')
+        data['sim-product']=str(second.pk)
+        response=self.client.post(reverse('tax_rule_create'),data)
+        self.assertEqual(response.context['result']['applicability']['outcome'],'mismatch')
+
+    def test_duplicate_retains_family_scope(self):
+        product=Product.objects.create(company=self.company,name='Produto',category='Familia')
+        self.client.post(reverse('tax_rule_create'),dict(self.data,application_scope='family',product_family=product.category))
+        rule=TaxCalculationRule.objects.get(company=self.company)
+        self.client.post(reverse('tax_rule_duplicate',args=[rule.pk]))
+        copy=TaxCalculationRule.objects.exclude(pk=rule.pk).get()
+        self.assertEqual((copy.application_scope,copy.product_family),('family',product.category))

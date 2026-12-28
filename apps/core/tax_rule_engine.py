@@ -110,8 +110,16 @@ def applicability(rule, scenario):
     check('Tipo de operação', [rule.operation] if rule.operation else [], scenario.get('operation'))
     check('Perfil do destinatário', [rule.recipient] if rule.recipient else [], scenario.get('recipient'))
     check('CFOP', rule.cfops.split(',') if rule.cfops else [], scenario.get('cfop'))
-    check('NCM', rule.ncms.split(',') if rule.ncms else [], scenario.get('ncm'))
-    check('Produto', [rule.product_id] if rule.product_id else [], getattr(scenario.get('product'), 'pk', None))
+    product = scenario.get('product')
+    actual_ncm = re.sub(r'\D','',product.ncm or '') if product else scenario.get('ncm')
+    family = product.category.strip() if product else (scenario.get('product_family') or '').strip()
+    if rule.product_family:
+        check('Família de produto', [rule.product_family.strip().casefold()], family.casefold())
+        checks[-1].update(expected=rule.product_family,actual=family or 'Não informada')
+    check('NCM', rule.ncms.split(',') if rule.ncms else [], actual_ncm)
+    check('Produto', [rule.product_id] if rule.product_id else [], getattr(product, 'pk', None))
+    if rule.product_id:
+        checks[-1].update(expected=str(rule.product),actual=str(product) if product else 'Não informado')
     date = scenario['operation_date']
     if rule.valid_from or rule.valid_until:
         ok = (not rule.valid_from or date >= rule.valid_from) and (not rule.valid_until or date <= rule.valid_until)

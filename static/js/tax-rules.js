@@ -28,6 +28,13 @@
     const advanced = field('calculation_mode').value === 'advanced';
     const unit = field('calculation_type').value === 'unit';
     const hide = (name, condition) => { const wrapper = form.querySelector(`[data-tax-field="${name}"]`); wrapper.hidden = condition && !wrapper.querySelector('.errorlist'); };
+    const scope = field('application_scope').value;
+    const targets = {product:['product'],family:['product_family'],ncm:['ncms'],combined:['product','product_family','ncms']}[scope] || [];
+    ['product','product_family','ncms'].forEach(name => {
+      const visible = targets.includes(name);
+      hide(name, !visible);
+      field(name).disabled = !visible;
+    });
     const guided = ['calculation_type','include_freight','include_insurance','include_other','subtract_discount'];
     guided.forEach(name => hide(name, advanced));
     ['base_formula','amount_formula'].forEach(name => hide(name, !advanced));
@@ -49,6 +56,22 @@
     update();
   }));
   update();
+  const productsElement = document.getElementById('tax-simulation-products');
+  const products = productsElement ? (JSON.parse(productsElement.textContent) || {}) : {};
+  const simulationProduct = field('sim-product');
+  const simulationFamily = field('sim-product_family');
+  const simulationNcm = field('sim-ncm');
+  const syncProduct = () => {
+    const product = products[simulationProduct.value];
+    if (product) {
+      simulationFamily.value = product.family;
+      simulationNcm.value = product.ncm.replace(/\D/g, '');
+    }
+    simulationFamily.disabled = Boolean(product);
+    simulationNcm.readOnly = Boolean(product);
+  };
+  simulationProduct.addEventListener('change', syncProduct);
+  syncProduct();
   const stale = form.querySelector('.tax-result');
   if (stale) {
     let changed = false;

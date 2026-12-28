@@ -20,6 +20,8 @@ class TaxCalculationRule(models.Model):
     destination_state = models.CharField('UF de destino', max_length=2, blank=True)
     operation = models.CharField('Tipo de operação', max_length=3, blank=True, choices=OPERATIONS)
     recipient = models.CharField('Perfil do destinatário', max_length=20, blank=True, choices=RECIPIENTS)
+    application_scope = models.CharField('Aplicar regra por', max_length=12, choices=[('all','Todos os produtos'),('product','Produto específico'),('family','Família de produto'),('ncm','NCM'),('combined','Critérios anteriores combinados')], default='all')
+    product_family = models.CharField('Família de produto', max_length=120, blank=True)
     cfops = models.CharField('CFOPs', max_length=400, blank=True)
     ncms = models.CharField('NCMs', max_length=600, blank=True)
     product = models.ForeignKey('core.Product', on_delete=models.PROTECT, blank=True, null=True, related_name='tax_calculation_rules')

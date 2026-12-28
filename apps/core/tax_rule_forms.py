@@ -10,7 +10,7 @@ from .tax_rule_engine import parse_formula, FormulaError, INPUTS
 STATES = [(value, value) for value in 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split()]
 ALL_STATES = [('', 'Todas as UFs')] + STATES
 GENERAL_FIELDS = ['name','tax','status','description','valid_from','valid_until']
-APPLICATION_FIELDS = ['tax_regime','origin_state','destination_state','operation','recipient','cfops','ncms','product','fiscal_code','classification']
+APPLICATION_FIELDS = ['tax_regime','origin_state','destination_state','operation','recipient','cfops','application_scope','product','product_family','ncms','fiscal_code','classification']
 CALCULATION_FIELDS = ['calculation_mode','calculation_type','rate','reduction','unit_amount','include_freight','include_insurance','include_other','subtract_discount','base_formula','amount_formula']
 
 
@@ -27,7 +27,17 @@ def codes(value, digits, label, single=False):
     return ','.join(result)
 
 
+def family_choices(company, existing=''):
+    values = Product.objects.filter(company=company, is_active=True).exclude(category='').values_list('category',flat=True).order_by('category').distinct()
+    names = {}
+    for name in list(values) + ([existing] if existing else []):
+        name = name.strip()
+        if name: names.setdefault(name.casefold(),name)
+    return [('', 'Selecione uma família')] + [(name,name) for name in sorted(names.values(),key=str.casefold)]
+
+
 class TaxRuleForm(forms.ModelForm):
+    product_family = forms.ChoiceField(label='Família de produto', required=False)
     revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     origin_state = forms.ChoiceField(label='UF de origem', choices=ALL_STATES, required=False)
     destination_state = forms.ChoiceField(label='UF de destino', choices=ALL_STATES, required=False)
@@ -38,15 +48,35 @@ class TaxRuleForm(forms.ModelForm):
         widgets = {'description':forms.Textarea(attrs={'rows':3}), 'valid_from':forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}), 'valid_until':forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}), 'base_formula':forms.Textarea(attrs={'rows':3,'spellcheck':'false','placeholder':'VALOR_PRODUTOS + FRETE - DESCONTO'}), 'amount_formula':forms.Textarea(attrs={'rows':3,'spellcheck':'false','placeholder':'BASE_REDUZIDA * ALIQUOTA / 100'})}
 
     def __init__(self, *args, company, **kwargs):
+        data = args[0] if args else kwargs.get('data')
+        legacy_combined = False
+        if data is not None and 'application_scope' not in data:
+            data = data.copy()
+            filled = [key for key in ['product','product_family','ncms'] if data.get(key)]
+            scope = 'combined' if len(filled)>1 else {'product':'product','product_family':'family','ncms':'ncm'}.get(filled[0],'all') if filled else 'all'
+            data['application_scope'] = scope
+            legacy_combined = scope == 'combined'
+            if args: args = (data,) + args[1:]
+            else: kwargs['data'] = data
         super().__init__(*args, **kwargs)
         self.instance.company = company
+        self.fields['product_family'].choices = family_choices(company,self.instance.product_family)
+        if self.instance.application_scope != 'combined' and not legacy_combined:
+            self.fields['application_scope'].choices = [(value,label) for value,label in self.fields['application_scope'].choices if value != 'combined']
         self.fields['product'].queryset = Product.objects.filter(company=company).filter(Q(is_active=True) | Q(pk=self.instance.product_id))
-        self.fields['product'].empty_label = 'Todos os produtos'
+        self.fields['product'].empty_label = 'Selecione um produto'
+        self.fields['product_family'].help_text = 'Famílias cadastradas nos produtos desta empresa.'
         self.fields['revision'].initial = self.instance.version or 0
+        if data is not None:
+            scope = data.get('application_scope','all')
+            keep = {'product':{'product'},'family':{'product_family'},'ncm':{'ncms'},'combined':{'product','product_family','ncms'}}.get(scope,set())
+            for name in {'product','product_family','ncms'} - keep:
+                self.fields[name].disabled = True
+                self.initial[name] = None if name == 'product' else ''
         for name in ['tax_regime','operation','recipient']:
             self.fields[name].choices = [('', 'Todos')] + list(self.fields[name].choices)[1:]
         self.fields['cfops'].help_text = 'Códigos completos, separados por vírgula. Em branco: todos.'
-        self.fields['ncms'].help_text = 'NCMs completos de 8 dígitos, com ou sem máscara. Em branco: todos.'
+        self.fields['ncms'].help_text = 'Informe NCMs completos de 8 dígitos, com ou sem máscara, separados por vírgula.'
         self.fields['fiscal_code'].help_text = 'Informação cadastral; a validação fiscal será integrada ao emissor.'
         for name in ['rate','reduction','unit_amount']:
             self.fields[name].min_value = Decimal('0')
@@ -56,6 +86,10 @@ class TaxRuleForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        scope = data.get('application_scope')
+        target = {'product':'product','family':'product_family','ncm':'ncms'}.get(scope)
+        if target and not data.get(target) and target not in self.errors:
+            self.add_error(target,'Selecione um produto.' if target == 'product' else 'Selecione uma família.' if target == 'product_family' else 'Informe pelo menos um NCM.')
         if data.get('valid_from') and data.get('valid_until') and data['valid_until'] < data['valid_from']:
             self.add_error('valid_until','A data final deve ser igual ou posterior à inicial.')
         for name in ['rate','reduction','unit_amount']:
@@ -92,11 +126,22 @@ class SimulationForm(forms.Form):
     recipient = forms.ChoiceField(label='Perfil do destinatário', choices=[('','Não informado')]+TaxCalculationRule.RECIPIENTS, required=False)
     cfop = forms.CharField(label='CFOP da operação', max_length=4, required=False)
     ncm = forms.CharField(label='NCM da operação', max_length=10, required=False)
+    product_family = forms.ChoiceField(label='Família da operação', required=False)
     product = forms.ModelChoiceField(label='Produto da operação', queryset=Product.objects.none(), required=False, empty_label='Não informado')
 
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['product'].queryset = Product.objects.filter(company=company, is_active=True)
+        self.fields['product_family'].choices = family_choices(company)
+        self.fields['product'].help_text = 'Ao selecionar um produto, a simulação utiliza a família e o NCM do cadastro dele.'
+
+    def clean(self):
+        data = super().clean()
+        product = data.get('product')
+        if product:
+            data['product_family'] = product.category.strip()
+            data['ncm'] = re.sub(r'\D','',product.ncm or '')
+        return data
 
     def clean_cfop(self): return codes(self.cleaned_data['cfop'],4,'CFOP',single=True)
     def clean_ncm(self): return codes(self.cleaned_data['ncm'],8,'NCM',single=True)
