@@ -69,6 +69,8 @@
     }
     simulationFamily.disabled = Boolean(product);
     simulationNcm.readOnly = Boolean(product);
+    const picker=form.querySelector(`[data-fiscal-picker][data-target="${simulationNcm.id}"]`);
+    if(picker)picker.disabled=Boolean(product);
   };
   simulationProduct.addEventListener('change', syncProduct);
   syncProduct();

@@ -86,7 +86,7 @@ class FiscalSettingsTests(TestCase):
         form=self.client.get(reverse('product_create'))
         self.assertContains(form,'data-fiscal-picker="ncm"')
         self.assertContains(form,'data-fiscal-picker="cest"')
-        self.assertContains(form,'id="product-fiscal-dialog"')
+        self.assertContains(form,'id="fiscal-picker-dialog"')
     def test_product_lookup_pagination_invalid_size_and_auth(self):
         url=reverse('settings_fiscal_lookup',args=['ncm'])
         FiscalCode.objects.bulk_create([FiscalCode(kind='ncm',code=f'{i:08}') for i in range(31)])
