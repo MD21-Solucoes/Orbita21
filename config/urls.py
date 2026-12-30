@@ -5,15 +5,19 @@ from apps.core import views
 from django.contrib.auth.views import LogoutView
 from apps.core import order_views, kanban_views, group_views, registration_views, proposal_settings_views, catalog_views, fiscal_views
 from apps.core import customer_views, customer_lookups
-from apps.core import customer_import, company_settings_views, tax_rule_views
+from apps.core import customer_import, company_settings_views, tax_rule_views, simple_tax_views
 
 from md21_bridge import views as md21_views
 
 urlpatterns = [
     path('impostos/consulta/<str:kind>/', tax_rule_views.target_lookup, name='tax_rule_target_lookup'),
     path('impostos/', tax_rule_views.rule_list, name='tax_rule_list'),
-    path('impostos/nova/', tax_rule_views.rule_edit, name='tax_rule_create'),
-    path('impostos/<int:pk>/', tax_rule_views.rule_edit, name='tax_rule_edit'),
+    path('impostos/nova/', simple_tax_views.rule_setup, name='simple_tax_rule_create'),
+    path('impostos/calculo-anterior/novo/', tax_rule_views.rule_edit, name='tax_rule_create'),
+    path('impostos/<int:pk>/', simple_tax_views.rule_overview, name='simple_tax_rule_overview'),
+    path('impostos/<int:pk>/dados/', simple_tax_views.rule_setup, name='simple_tax_rule_setup'),
+    path('impostos/<int:pk>/tributos/<str:kind>/', simple_tax_views.component_edit, name='simple_tax_component'),
+    path('impostos/<int:pk>/calculo-anterior/', tax_rule_views.rule_edit, name='tax_rule_edit'),
     path('impostos/<int:pk>/duplicar/', tax_rule_views.rule_duplicate, name='tax_rule_duplicate'),
     path('impostos/<int:pk>/inativar/', tax_rule_views.rule_deactivate, name='tax_rule_deactivate'),
     path('impostos/', tax_rule_views.rule_list, name='taxes_home'),

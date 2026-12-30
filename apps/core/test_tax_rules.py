@@ -51,7 +51,7 @@ class TaxArithmeticTests(SimpleTestCase):
 
 class TaxRuleWorkflowTests(TestCase):
     def setUp(self):
-        self.company = Company.objects.create(name='Empresa regras')
+        self.company = Company.objects.create(name='Empresa regras',tax_regime='simples')
         self.other = Company.objects.create(name='Outra')
         self.user = get_user_model().objects.create_user(username='tax-rules',password='test-only')
         self.client.force_login(self.user)
@@ -196,7 +196,7 @@ class TaxRuleWorkflowTests(TestCase):
         self.assertFalse(TaxCalculationRule.objects.exists())
         rule=self.create_rule()
         response=self.client.get(f'/configuracoes/regras-de-impostos/{rule.pk}/')
-        self.assertEqual(response.url,reverse('tax_rule_edit',args=[rule.pk]))
+        self.assertEqual(response.url,reverse('simple_tax_rule_overview',args=[rule.pk]))
         self.assertContains(self.client.get(response.url),'CADASTROS · IMPOSTOS')
     def test_scope_targets_require_selection_and_clear_stale_fields(self):
         for scope, field in [('product','products'),('family','families'),('ncm','ncms')]:

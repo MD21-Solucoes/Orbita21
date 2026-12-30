@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block title %}Dados da regra | Órbita21{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/tax-rules.css' %}"><link rel="stylesheet" href="{% static 'css/fiscal-picker.css' %}?v=checkbox-2"><link rel="stylesheet" href="{% static 'css/simple-tax.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CADASTROS · IMPOSTOS</span><h1>{% if rule.pk %}Dados da regra{% else %}Nova regra de impostos{% endif %}</h1><p>{{ company.name }} · Simples Nacional</p></div><a class="orders-button" href="{% if rule.pk %}{% url 'simple_tax_rule_overview' rule.pk %}{% else %}{% url 'tax_rule_list' %}{% endif %}">← Voltar</a></div>
+{% include 'settings/messages.html' %}
+<form method="post" id="tax-setup-form" novalidate>{% csrf_token %}{{ form.revision }}{{ form.non_field_errors }}{{ form.revision.errors }}
+<section class="orders-card tax-panel"><h2>Dados gerais</h2><div class="tax-fields">{% for field in setup_fields %}{% include 'taxes/rules/field.html' %}{% endfor %}</div></section>
+<section class="orders-card tax-panel"><h2>Aplicar esta regra a</h2><p class="tax-muted">Escolha produtos, famílias de produtos ou NCMs. As marcações serão compartilhadas pelos tributos desta regra.</p><div class="tax-fields">{% for field in target_fields %}{% include 'taxes/rules/field.html' %}{% endfor %}</div></section>
+<div class="tax-save-bar"><a class="orders-button" href="{% url 'tax_rule_list' %}">Cancelar</a><button class="orders-button dark" type="submit">{% if rule.pk %}Salvar dados{% else %}Salvar e configurar impostos{% endif %}</button></div></form>
+{% include 'fiscal_picker.html' %}<script src="{% static 'js/simple-tax.js' %}?v=1" defer></script><script src="{% static 'js/fiscal-picker.js' %}?v=checkbox-2" defer></script>
+{% endblock %}

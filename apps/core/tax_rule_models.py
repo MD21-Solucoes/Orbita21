@@ -10,7 +10,8 @@ class TaxCalculationRule(models.Model):
     RECIPIENTS = [('contributor','Contribuinte'), ('non_contributor','Não contribuinte')]
     company = models.ForeignKey('core.Company', on_delete=models.CASCADE, related_name='tax_calculation_rules')
     name = models.CharField('Nome da regra', max_length=150)
-    tax = models.CharField('Tributo', max_length=15, choices=TAXES)
+    tax = models.CharField('Tributo', max_length=15, choices=TAXES, blank=True, default='')
+    tax_configurations = models.JSONField(default=dict, blank=True)
     status = models.CharField('Situação', max_length=10, choices=STATUSES, default='draft')
     description = models.TextField('Descrição', blank=True)
     valid_from = models.DateField('Início da vigência', blank=True, null=True)

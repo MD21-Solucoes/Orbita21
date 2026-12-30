@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load static %}
+{% block body_class %}orders-page{% endblock %}
+{% block title %}{{ rule.name }} · Simples Nacional | Órbita21{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/tax-rules.css' %}"><link rel="stylesheet" href="{% static 'css/simple-tax.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="orders-header"><div><span class="orders-eyebrow">CADASTROS · IMPOSTOS</span><h1>{{ rule.name }}</h1><p>{{ company.name }} · Simples Nacional · Versão {{ rule.version }}</p></div><div class="tax-header-actions"><a class="orders-button" href="{% url 'tax_rule_list' %}">← Voltar</a><a class="orders-button" href="{% url 'simple_tax_rule_setup' rule.pk %}">Editar dados da regra</a></div></div>
+{% include 'settings/messages.html' %}
+<div class="simple-rule-summary"><span class="tax-status tax-status-{{ rule.status }}">{{ rule.get_status_display }}</span><span>{{ rule.get_application_scope_display }}</span><span>{{ rule.valid_from|date:'d/m/Y'|default:'Sem início de vigência' }} até {{ rule.valid_until|date:'d/m/Y'|default:'Sem fim de vigência' }}</span></div>{% if rule.description %}<p class="tax-muted">{{ rule.description }}</p>{% endif %}
+<div class="tax-info">Configure cada grupo de parâmetros abaixo. Esta etapa ainda não altera pedidos ou emite NF-e. As alíquotas e o enquadramento devem ser conferidos pelo responsável fiscal.</div>
+<div class="simple-tax-grid">{% for card in cards %}<a class="simple-tax-card{% if card.reserved %} simple-tax-reserved{% endif %}" href="{{ card.url }}"><span class="simple-tax-icon">{% include 'icons.html' with icon='invoice' %}</span><strong>{{ card.title }}</strong><p>{{ card.subtitle }}</p><span class="simple-tax-card-status">{% if card.reserved %}Próxima etapa{% elif card.configured %}{% if card.enabled %}Configurado{% else %}Parâmetros inativos{% endif %}{% else %}Não configurado{% endif %}<span aria-hidden="true">↗</span></span></a>{% endfor %}</div>
+{% if history %}<details class="tax-history"><summary>Histórico da regra</summary>{% for item in history %}<div><strong>v{{ item.version }}</strong> · {{ item.created_at|date:'d/m/Y H:i' }} · {{ item.created_by.username|default:'Usuário indisponível' }}</div>{% endfor %}</details>{% endif %}
+{% endblock %}

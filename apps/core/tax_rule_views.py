@@ -33,13 +33,13 @@ def rule_list(request):
     query = request.GET.get('q','').strip()
     tax = request.GET.get('tax','')
     status = request.GET.get('status','')
-    items = TaxCalculationRule.objects.filter(company=company)
+    items = TaxCalculationRule.objects.filter(company=company,tax_regime=company.tax_regime) if company.tax_regime in {'simples','presumido','real'} else TaxCalculationRule.objects.none()
     if query: items = items.filter(Q(name__icontains=query)|Q(description__icontains=query))
-    if tax: items = items.filter(tax=tax)
+    if tax: items = items.filter(Q(tax=tax)|Q(tax_configurations__has_key=tax))
     if status: items = items.filter(status=status)
     page = Paginator(items,30).get_page(request.GET.get('page'))
     filters = request.GET.copy(); filters.pop('page',None)
-    return render(request,'taxes/rules/list.html',context(company,active='impostos',page_obj=page,query=query,tax=tax,status=status,taxes=TaxCalculationRule.TAXES,statuses=TaxCalculationRule.STATUSES,query_params=filters.urlencode()))
+    return render(request,'taxes/rules/list.html',context(company,active='impostos',regime_label=company.get_tax_regime_display() if company.tax_regime else 'Regime não informado',simple_available=company.tax_regime=='simples',page_obj=page,query=query,tax=tax,status=status,taxes=TaxCalculationRule.TAXES,statuses=TaxCalculationRule.STATUSES,query_params=filters.urlencode()))
 
 
 @login_required
@@ -47,7 +47,8 @@ def rule_list(request):
 def rule_edit(request, pk=None):
     company = selected(request)
     if not company: return redirect('companies')
-    rule = get_object_or_404(TaxCalculationRule,company=company,pk=pk) if pk else TaxCalculationRule(company=company)
+    if company.tax_regime != 'simples': return render(request,'taxes/rules/regime_notice.html',context(company,active='impostos'),status=403)
+    rule = get_object_or_404(TaxCalculationRule,company=company,tax_regime=company.tax_regime,pk=pk) if pk else TaxCalculationRule(company=company)
     form = TaxRuleForm(company=company,instance=rule)
     simulation = SimulationForm(company=company,prefix='sim')
     result = None
@@ -57,7 +58,7 @@ def rule_edit(request, pk=None):
         action = request.POST.get('action')
         if action not in {'save','simulate'}: return redirect('tax_rule_list')
         with transaction.atomic():
-            if pk: rule = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,pk=pk)
+            if pk: rule = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,tax_regime=company.tax_regime,pk=pk)
             form = TaxRuleForm(request.POST,company=company,instance=rule)
             valid = form.is_valid()
             if valid and form.cleaned_data['revision'] != rule.version:
@@ -69,7 +70,7 @@ def rule_edit(request, pk=None):
                 rule.save()
                 revision_snapshot(rule,request.user)
                 messages.success(request,'Regra salva com sucesso. A integração com o emissor será realizada em uma próxima etapa.')
-                return redirect('tax_rule_edit',pk=rule.pk)
+                return redirect('simple_tax_rule_overview',pk=rule.pk)
             if action == 'simulate':
                 tab = 'simulation'
                 simulation = SimulationForm(request.POST,company=company,prefix='sim')
@@ -94,15 +95,16 @@ def rule_edit(request, pk=None):
 def rule_duplicate(request, pk):
     company = selected(request)
     if not company: return redirect('companies')
+    if company.tax_regime != 'simples': return render(request,'taxes/rules/regime_notice.html',context(company,active='impostos'),status=403)
     with transaction.atomic():
-        original = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,pk=pk)
+        original = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,tax_regime=company.tax_regime,pk=pk)
         values = model_to_dict(original,exclude=['id','company','version'])
         values['product_id'] = values.pop('product')
         values.update(name=(original.name[:140]+' (cópia)'),status='draft',version=1)
         rule = TaxCalculationRule.objects.create(company=company,**values)
         revision_snapshot(rule,request.user)
     messages.success(request,'Cópia criada como rascunho.')
-    return redirect('tax_rule_edit',pk=rule.pk)
+    return redirect('simple_tax_rule_overview',pk=rule.pk)
 
 
 @login_required
@@ -110,8 +112,9 @@ def rule_duplicate(request, pk):
 def rule_deactivate(request, pk):
     company = selected(request)
     if not company: return redirect('companies')
+    if company.tax_regime != 'simples': return render(request,'taxes/rules/regime_notice.html',context(company,active='impostos'),status=403)
     with transaction.atomic():
-        rule = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,pk=pk)
+        rule = get_object_or_404(TaxCalculationRule.objects.select_for_update(),company=company,tax_regime=company.tax_regime,pk=pk)
         if str(rule.version) != request.POST.get('revision'):
             messages.error(request,'A regra foi alterada. Atualize a lista e tente novamente.')
         elif rule.status != 'inactive':
@@ -126,6 +129,9 @@ def rule_deactivate(request, pk):
 @require_http_methods(['GET', 'POST'])
 def legacy_redirect(request, legacy_path=''):
     target = reverse('tax_rule_list') + legacy_path
+    if request.method=='POST' and request.POST.get('tax'):
+        if legacy_path=='nova/':target=reverse('tax_rule_create')
+        elif legacy_path.strip('/').isdigit():target=reverse('tax_rule_edit',args=[int(legacy_path.strip('/'))])
     query = request.META.get('QUERY_STRING')
     if query:
         target += '?' + query

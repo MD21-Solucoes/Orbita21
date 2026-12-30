@@ -69,6 +69,9 @@ class TaxRuleForm(forms.ModelForm):
             else: kwargs['data'] = data
         super().__init__(*args, **kwargs)
         self.instance.company = company
+        self.fields['tax'].required = True
+        self.fields['tax_regime'].disabled = True
+        self.initial['tax_regime'] = company.tax_regime
         ids = self.instance.product_ids or ([self.instance.product_id] if self.instance.product_id else [])
         families = self.instance.product_families or ([self.instance.product_family] if self.instance.product_family else [])
         self.initial['products'] = ids
@@ -135,6 +138,7 @@ class SimulationForm(forms.Form):
     OUTRAS_DESPESAS = forms.DecimalField(label='Outras despesas (R$)', max_digits=16, decimal_places=4, min_value=0, initial=0)
     DESCONTO = forms.DecimalField(label='Desconto (R$)', max_digits=16, decimal_places=4, min_value=0, initial=0)
     QUANTIDADE = forms.DecimalField(label='Quantidade', max_digits=16, decimal_places=4, min_value=Decimal('0.0001'), initial=1)
+    ICMS_PROPRIO = forms.DecimalField(label='ICMS próprio a deduzir (R$)',max_digits=16,decimal_places=4,min_value=0,required=False,initial=0)
     operation_date = forms.DateField(label='Data da operação', initial=timezone.localdate, widget=forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}))
     tax_regime = forms.ChoiceField(label='Regime tributário da operação', choices=[('','Não informado')]+TaxCalculationRule.REGIMES, required=False)
     origin_state = forms.ChoiceField(label='UF de origem da operação', choices=[('','Não informada')]+STATES, required=False)
@@ -148,6 +152,8 @@ class SimulationForm(forms.Form):
 
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['tax_regime'].disabled = True
+        self.initial['tax_regime'] = company.tax_regime
         self.fields['product'].queryset = Product.objects.filter(company=company, is_active=True)
         self.fields['product_family'].choices = family_choices(company)
         self.fields['product'].help_text = 'Ao selecionar um produto, a simulação utiliza a família e o NCM do cadastro dele.'

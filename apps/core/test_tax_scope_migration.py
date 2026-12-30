@@ -6,7 +6,7 @@ from django.test import TransactionTestCase
 class TaxScopeMigrationTests(TransactionTestCase):
     def test_existing_scopes_and_versions_are_preserved(self):
         before=('core','0015_tax_calculation_rules')
-        after=('core','0018_tax_scope_labels')
+        after=('core','0019_simple_tax_rule_configurations')
         executor=MigrationExecutor(connection)
         try:
             executor.migrate([before])
@@ -40,7 +40,7 @@ class TaxScopeMigrationTests(TransactionTestCase):
     def test_existing_family_and_customer_default_survive_upgrade(self):
         executor=MigrationExecutor(connection)
         before=('core','0016_tax_rule_product_family_scope')
-        after=('core','0018_tax_scope_labels')
+        after=('core','0019_simple_tax_rule_configurations')
         try:
             executor.migrate([before])
             apps=executor.loader.project_state([before]).apps
