@@ -59,6 +59,25 @@ class SimpleTaxWorkflowTests(TestCase):
         rule.refresh_from_db()
         self.assertEqual((rule.version,rule.tax_configurations),(1,{}))
 
+    def test_cfop_picker_uses_shared_fiscal_registry_and_saves_multiple_codes(self):
+        from .models import FiscalCode
+        FiscalCode.objects.create(kind='cfop',code='5102',description='Venda de mercadoria')
+        FiscalCode.objects.create(kind='cfop',code='6102',description='Venda interestadual')
+        rule=self.create()
+        url=reverse('simple_tax_component',args=[rule.pk,'cfop'])
+        page=self.client.get(url)
+        self.assertContains(page,'data-fiscal-picker="cfop"')
+        self.assertContains(page,'data-target="id_cfops" data-multiple="true"')
+        self.assertContains(page,reverse('settings_fiscal_lookup',args=['cfop']))
+        self.assertContains(page,reverse('settings_fiscal_codes',args=['cfop']))
+        lookup=self.client.get(reverse('settings_fiscal_lookup',args=['cfop']),{'q':'Venda'})
+        self.assertEqual({item['value'] for item in lookup.json()['results']},{'5102','6102'})
+        response=self.client.post(url,{'action':'save','revision':'1','enabled':'on','cfops':'5102, 6102','csosn':'102'})
+        self.assertEqual(response.status_code,302)
+        rule.refresh_from_db()
+        self.assertEqual(rule.tax_configurations['cfop']['cfops'],'5102,6102')
+        self.assertEqual(rule.cfops,'5102,6102')
+
     def test_cards_are_independent_and_include_reserved_reform(self):
         rule=self.create()
         response=self.client.get(reverse('simple_tax_rule_overview',args=[rule.pk]))
