@@ -74,7 +74,7 @@
   opener=button;multiple=button.dataset.multiple==='true';selected=new Map(multiple?readSelection():[]);
   const kind=button.dataset.fiscalPicker,label={products:'produtos',families:'famílias de produtos',ncm:'NCM',cest:'CEST'}[kind]||kind.toUpperCase();
   document.getElementById('fiscal-picker-title').textContent=`Buscar ${label}`;
-  manage.href=button.dataset.manageUrl;manage.textContent=kind==='products'||kind==='families'?'Abrir cadastro de produtos ↗':`Abrir cadastro de ${label} ↗`;
+  manage.href=button.dataset.manageUrl;manage.querySelector('[data-fiscal-manage-label]').textContent=kind==='products'||kind==='families'?'Abrir cadastro de produtos':`Abrir cadastro de ${label}`;
   get('code-heading').textContent=kind==='families'?'Família':'Código';get('check-column').hidden=!multiple;get('action-column').hidden=multiple;get('selection-panel').hidden=!multiple;apply.hidden=!multiple;get('close').textContent=multiple?'Cancelar ×':'Fechar ×';
   query.value='';dialog.showModal();query.focus();if(multiple)refreshChecks();load(1);
  }));

@@ -3,7 +3,7 @@
 {% block body_class %}orders-page catalog-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=1">{% endblock %}
 {% block content %}<section class="module-page">
-<div class="module-header"><div><span class="module-eyebrow">Serviços</span><h1>{% if service.pk %}Editar serviço{% else %}Incluir serviço{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'service_list' %}">Voltar</a></div>
+<div class="module-header"><div><span class="module-eyebrow">Serviços</span><h1>{% if service.pk %}Editar serviço{% else %}Incluir serviço{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'service_list' %}">{% include 'navigation_icon.html' with action='back' %} Voltar</a></div>
 {% include 'settings/messages.html' %}
 <form method="post" class="customer-form" id="service-form">{% csrf_token %}{{ form.non_field_errors }}
 <div class="overview-scope-tabs" role="tablist" aria-label="Informações do serviço"><button type="button" class="is-active" role="tab" id="service-main-tab" aria-controls="service-main" aria-selected="true" data-service-tab="service-main">Informações principais</button><button type="button" role="tab" id="service-tax-tab" aria-controls="service-tax" aria-selected="false" tabindex="-1" data-service-tab="service-tax">Tributos e Outras características</button></div>

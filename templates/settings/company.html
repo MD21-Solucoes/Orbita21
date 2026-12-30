@@ -3,7 +3,7 @@
 {% block title %}Minha empresa | Órbita21{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}"><link rel="stylesheet" href="{% static 'css/catalog.css' %}"><link rel="stylesheet" href="{% static 'css/company-settings.css' %}">{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Minha empresa</h1><p>Dados cadastrais e certificado digital de {{ company.name }}.</p></div><a class="orders-button" href="{% url 'settings_home' %}">← Voltar</a></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CONFIGURAÇÕES</span><h1>Minha empresa</h1><p>Dados cadastrais e certificado digital de {{ company.name }}.</p></div><a class="orders-button" href="{% url 'settings_home' %}">{% include 'navigation_icon.html' with action='back' %} Voltar</a></div>
 {% include 'settings/messages.html' %}
 <nav class="overview-scope-tabs" aria-label="Seções da empresa"><a class="{% if tab == 'details' %}company-tab-active{% endif %}" href="{% url 'settings_company' %}" {% if tab == 'details' %}aria-current="page"{% endif %}>Dados da empresa</a><a class="{% if tab == 'certificate' %}company-tab-active{% endif %}" href="{% url 'settings_company' %}?tab=certificate" {% if tab == 'certificate' %}aria-current="page"{% endif %}>Certificado digital</a></nav>
 {% if tab == 'details' %}

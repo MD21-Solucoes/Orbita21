@@ -3,7 +3,7 @@
 {% block body_class %}orders-page customers-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=20261217"><link rel="stylesheet" href="{% static 'css/customers.css' %}?v=fiscal-tab-4">{% endblock %}
 {% block content %}
-<div class="orders-header"><div><span class="orders-eyebrow">CLIENTES</span><h1>{% if customer.pk %}Editar cliente{% else %}Novo cliente{% endif %}</h1><p>Preencha os dados cadastrais, comerciais e fiscais do cliente.</p></div><a class="orders-button" href="{% url 'customer_list' %}">← Voltar</a></div>
+<div class="orders-header"><div><span class="orders-eyebrow">CLIENTES</span><h1>{% if customer.pk %}Editar cliente{% else %}Novo cliente{% endif %}</h1><p>Preencha os dados cadastrais, comerciais e fiscais do cliente.</p></div><a class="orders-button" href="{% url 'customer_list' %}">{% include 'navigation_icon.html' with action='back' %} Voltar</a></div>
 {% for message in messages %}<div class="orders-success" role="status">{{ message }}</div>{% endfor %}
 <form method="post" class="customer-form" data-customer-form data-lookup-url="{% url 'customer_lookup' %}" novalidate>{% csrf_token %}
 {% if form.errors or formset.errors or formset.non_form_errors %}<div class="orders-error" role="alert">Revise os campos indicados antes de salvar.{{ form.non_field_errors }}{{ formset.non_form_errors }}{{ formset.management_form.errors }}</div>{% endif %}

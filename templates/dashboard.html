@@ -27,7 +27,7 @@
       <div class="home-step-copy"><small class="future-badge">Módulo futuro</small><h3>Gestão de Estoque</h3><span>Produtos e movimentações sob controle.</span></div>
     </article>
     <a class="home-360" href="{% url 'module' 'visao-360' %}" aria-label="Abrir visão 360 da empresa">
-      <div class="center-disc"><span class="center-logo"><img src="{% static 'images/orbita21-sem-fundo.png' %}" alt="Órbita 21" width="2172" height="724"></span><strong>Visão 360°</strong><span>Sua empresa no centro de tudo</span><small>Abrir visão da empresa →</small></div>
+      <div class="center-disc"><span class="center-logo"><img src="{% static 'images/orbita21-sem-fundo.png' %}" alt="Órbita 21" width="2172" height="724"></span><strong>Visão 360°</strong><span>Sua empresa no centro de tudo</span><small>Abrir visão da empresa {% include 'navigation_icon.html' with action='access' %}</small></div>
     </a>
   </div>
 </section>

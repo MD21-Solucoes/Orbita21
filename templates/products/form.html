@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}Produto | Órbita21{% endblock %}
 {% block body_class %}orders-page catalog-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=fiscal-picker-6"><link rel="stylesheet" href="{% static 'css/fiscal-picker.css' %}?v=checkbox-2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=catalog-sidebar-1"><link rel="stylesheet" href="{% static 'css/catalog.css' %}?v=fiscal-picker-6"><link rel="stylesheet" href="{% static 'css/fiscal-picker.css' %}?v=navigation-icons-3">{% endblock %}
 {% block content %}<section class="module-page">
-<div class="module-header"><div><span class="module-eyebrow">Produtos</span><h1>{% if product.pk %}Editar produto{% else %}Incluir produto{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'product_list' %}">Voltar</a></div>
+<div class="module-header"><div><span class="module-eyebrow">Produtos</span><h1>{% if product.pk %}Editar produto{% else %}Incluir produto{% endif %}</h1><p>Os campos com * são obrigatórios.</p></div><a class="secondary-action" href="{% url 'product_list' %}">{% include 'navigation_icon.html' with action='back' %} Voltar</a></div>
 {% include 'settings/messages.html' %}
 <form method="post" enctype="multipart/form-data" class="customer-form" id="product-form">{% csrf_token %}{{ form.non_field_errors }}
 <div class="overview-scope-tabs" role="tablist" aria-label="Informações do produto"><button type="button" class="is-active" role="tab" id="product-main-tab" aria-controls="product-main" aria-selected="true" data-product-tab="product-main">Informações principais</button><button type="button" role="tab" id="product-tax-tab" aria-controls="product-tax" aria-selected="false" tabindex="-1" data-product-tab="product-tax">Tributos e Outras características</button></div>
@@ -30,4 +30,4 @@
 </form>
 {% include 'fiscal_picker.html' %}</section>
 <script src="{% static 'js/ncm-mask.js' %}?v=3"></script>
-<script src="{% static 'js/product-form.js' %}?v=fiscal-picker-6"></script><script src="{% static 'js/fiscal-picker.js' %}?v=checkbox-2" defer></script>{% endblock %}
+<script src="{% static 'js/product-form.js' %}?v=fiscal-picker-6"></script><script src="{% static 'js/fiscal-picker.js' %}?v=navigation-icons-3" defer></script>{% endblock %}

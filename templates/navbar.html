@@ -9,7 +9,7 @@
     </div>
   </div>
   <div class="top-actions">
-<a href="{% url 'md21_portal' %}" class="nav-link" style="font-size:13px;padding:10px;color:inherit">← Aplicativos MD21</a>
+<a href="{% url 'md21_portal' %}" class="nav-link" style="font-size:13px;padding:10px;color:inherit">{% include 'navigation_icon.html' with action='back' %} Aplicativos MD21</a>
     <a class="navbar-company" href="{% url 'companies' %}" aria-label="Trocar empresa, atual: {{ company.name }}">{% include 'icons.html' with icon='building' %}<strong>{{ company.name }}</strong><small>Trocar</small></a>
     <details class="navbar-popover">
       <summary class="navbar-icon-button" aria-label="Notificações" title="Notificações">{% include 'icons.html' with icon='bell' %}</summary>

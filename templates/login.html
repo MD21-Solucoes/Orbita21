@@ -21,7 +21,7 @@
           <label class="remember-line"><input type="checkbox" name="remember_me" {% if request.POST.remember_me %}checked{% endif %}><span>Lembrar senha</span></label>
           <a href="#account-help" data-account-help="password">Esqueci minha senha</a>
         </div>
-        <button type="submit">Entrar</button>
+        <button type="submit">Entrar {% include 'navigation_icon.html' with action='access' %}</button>
         <p class="signup-line">Ainda não tem conta? <a href="#account-help" data-account-help="signup">Cadastre-se</a></p>
       </form>
     </div>
