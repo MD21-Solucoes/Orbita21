@@ -67,8 +67,7 @@ if (form) {
     const result = await lookup(event.currentTarget, 'cnpj', status);
     if (!result) return;
     if (['name', 'trading_name', 'phone', 'whatsapp', 'email', 'postal_code', 'address_line', 'street_number', 'complement', 'neighborhood', 'city', 'state'].some(name => input(name)?.value.trim()) && !confirm('Já existem dados preenchidos neste cadastro. Deseja sobrescrevê-los com os dados desse CNPJ?')) { status.textContent = 'Consulta cancelada. Os dados foram mantidos.'; return; }
-    Object.entries(result).forEach(([name, value]) => { if (value) setValue(name, value); });
-    if (!input('suggested_name').value) setValue('suggested_name', result.trading_name || result.name || '');
+    Object.entries(result).forEach(([name, value]) => { if (name !== 'suggested_name' && value) setValue(name, value); });
     status.textContent = 'Dados consultados via BrasilAPI. Confira as informações antes de salvar.';
   });
   input('tax_id').addEventListener('blur', () => { const v = input('tax_id').value.replace(/[\s./-]/g, '').toUpperCase(); if (v.length === 14) input('tax_id').value = `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12)}`; else if (v.length === 11) input('tax_id').value = `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`; });

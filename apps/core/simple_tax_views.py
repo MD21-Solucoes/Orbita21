@@ -58,7 +58,9 @@ def rule_overview(request,pk):
     for key,title,subtitle in CARDS:
         config=rule.tax_configurations.get(key)
         cards.append({'key':key,'title':title,'subtitle':subtitle,'configured':config is not None,'enabled':bool(config and config.get('enabled')),'reserved':key=='reform','url':reverse('simple_tax_component',args=[rule.pk,key])})
-    return render(request,'taxes/simple/overview.html',context(company,active='impostos',rule=rule,cards=cards,history=rule.revisions.select_related('created_by')[:10]))
+    tab='calculations' if request.GET.get('tab')=='calculations' else 'parameters'
+    calculation_cards=[{**card,'url':card['url']+'#calculo'} for card in cards if card['key'] not in {'cfop','adjustments','reform'}]
+    return render(request,'taxes/simple/overview.html',context(company,active='impostos',rule=rule,cards=cards,calculation_cards=calculation_cards,tab=tab,history=rule.revisions.select_related('created_by')[:10]))
 
 def component_result(rule,kind,parameters,scenario):
     if kind=='cfop':return {'metadata':True,'cfops':parameters.get('cfops',''),'csosn':parameters.get('csosn','')}

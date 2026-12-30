@@ -41,6 +41,24 @@ class SimpleTaxWorkflowTests(TestCase):
         rule=self.create()
         self.assertEqual((rule.tax_regime,rule.tax,rule.ncms,rule.tax_configurations),('simples','','12345678',{}))
 
+    def test_rule_tabs_keep_parameters_and_existing_calculations_accessible(self):
+        rule=self.create()
+        url=reverse('simple_tax_rule_overview',args=[rule.pk])
+        parameters=self.client.get(url)
+        self.assertEqual(parameters.context['tab'],'parameters')
+        self.assertContains(parameters,'Parâmetros dos impostos')
+        self.assertContains(parameters,'Cálculos dos impostos')
+        for key,title,subtitle in CARDS:self.assertContains(parameters,title)
+        calculations=self.client.get(url+'?tab=calculations')
+        self.assertEqual(calculations.context['tab'],'calculations')
+        self.assertEqual(len(calculations.context['calculation_cards']),8)
+        self.assertContains(calculations,reverse('simple_tax_component',args=[rule.pk,'icms'])+'#calculo')
+        self.assertNotContains(calculations,'CFOP e Situação Tributária (CSOSN)')
+        component=self.client.get(reverse('simple_tax_component',args=[rule.pk,'icms']))
+        self.assertContains(component,'id="calculo"')
+        rule.refresh_from_db()
+        self.assertEqual((rule.version,rule.tax_configurations),(1,{}))
+
     def test_cards_are_independent_and_include_reserved_reform(self):
         rule=self.create()
         response=self.client.get(reverse('simple_tax_rule_overview',args=[rule.pk]))
