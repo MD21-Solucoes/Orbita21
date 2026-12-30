@@ -1,4 +1,6 @@
 from tempfile import TemporaryDirectory
+import json
+from django.core.cache import cache
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -38,6 +40,26 @@ class CompanySettingsTests(TestCase):
         self.assertEqual(self.company.state, 'SP')
         self.assertEqual(self.company.tax_regime, 'presumido')
         self.assertEqual(self.other.name, 'Outra empresa')
+
+    def test_cnpj_lookup_is_available_without_saving_company(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, 'data-company-cnpj-search')
+        self.assertContains(page, reverse('customer_lookup'))
+        self.assertContains(page, 'js/company-settings.js')
+        cache.clear()
+        with patch('apps.core.customer_lookups.urlopen') as provider:
+            provider.return_value.__enter__.return_value.read.return_value = json.dumps({
+                'razao_social':'Empresa consultada', 'nome_fantasia':'Fantasia',
+                'cnae_fiscal':6201501, 'logradouro':'Rua exemplo', 'uf':'SP',
+            }).encode()
+            response = self.client.post(reverse('customer_lookup'), {'kind':'cnpj', 'tax_id':'30827694000104'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['main_cnae'], '6201501')
+        self.assertEqual(response.json()['name'], 'Empresa consultada')
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.name, 'Minha empresa')
+        self.assertEqual(self.company.main_cnae, '')
+        cache.clear()
 
     def test_certificate_upload_is_private_and_replacement_removes_old_file(self):
         field = Company._meta.get_field('certificate')

@@ -22,7 +22,7 @@ def lookup(request):
     document = re.sub(r'\D', '', request.POST.get('tax_id', ''))
     if kind != 'cnpj' or len(document) != 14:
         return JsonResponse({'error': 'A consulta automática está disponível para CNPJ numérico com 14 dígitos.'}, status=400)
-    key = 'cnpj:' + document
+    key = 'cnpj:v2:' + document
     result = cache.get(key)
     if result is None:
         try:
@@ -30,6 +30,7 @@ def lookup(request):
             with urlopen(req, timeout=10) as response:
                 data = json.loads(response.read(1024 * 1024))
             result = {target: str(data.get(source) or '') for target, source in {'name': 'razao_social', 'trading_name': 'nome_fantasia', 'phone': 'ddd_telefone_1', 'email': 'email', 'postal_code': 'cep', 'address_line': 'logradouro', 'street_number': 'numero', 'complement': 'complemento', 'neighborhood': 'bairro', 'city': 'municipio', 'state': 'uf'}.items()}
+            result['main_cnae'] = str(data.get('cnae_fiscal') or '')
             cache.set(key, result, 86400)
         except (URLError, TimeoutError, ValueError, OSError, TypeError, AttributeError):
             return JsonResponse({'error': 'Não foi possível consultar este CNPJ agora. Confira o número ou preencha os dados manualmente.'}, status=502)
