@@ -7,6 +7,21 @@
  const component=document.getElementById('tax-component-form');
  if(!component)return;
  const field=name=>component.elements.namedItem(name);
+ const stateScope=field('state_scope'),statePanel=component.querySelector('[data-state-field="destination_states"]');
+ if(stateScope&&statePanel){
+  const boxes=[...statePanel.querySelectorAll('[name="destination_states"]')];
+  const updateStates=()=>{
+   const selected=stateScope.value==='selected';
+   statePanel.hidden=!selected&&!statePanel.querySelector('.errorlist');
+   boxes.forEach(box=>box.disabled=!selected);
+   statePanel.querySelector('[data-states-count]').textContent=`${boxes.filter(box=>box.checked).length} de ${boxes.length} UFs marcadas`;
+  };
+  component.querySelector('[data-state-field="state_scope"]').addEventListener('change',updateStates);
+  statePanel.addEventListener('change',updateStates);
+  statePanel.querySelector('[data-states-all]').addEventListener('click',()=>{boxes.forEach(box=>box.checked=true);updateStates();statePanel.dispatchEvent(new Event('change',{bubbles:true}));});
+  statePanel.querySelector('[data-states-clear]').addEventListener('click',()=>{boxes.forEach(box=>box.checked=false);updateStates();statePanel.dispatchEvent(new Event('change',{bubbles:true}));});
+  updateStates();
+ }
  const update=()=>{
   if(!field('calculation_mode'))return;
   const advanced=field('calculation_mode').value==='advanced',unit=field('calculation_type').value==='unit';

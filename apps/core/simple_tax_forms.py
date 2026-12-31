@@ -20,6 +20,8 @@ CARDS = [
  ('reform','IBS e CBS (Reforma Tributária)','Reservado para a próxima etapa'),
 ]
 CARD_INFO = {key:(title,subtitle) for key,title,subtitle in CARDS}
+STATE_COMPONENTS = {'cfop','difal','fcp','icms','icms_st'}
+STATE_CHOICES = [('AC','Acre'),('AL','Alagoas'),('AP','Amapá'),('AM','Amazonas'),('BA','Bahia'),('CE','Ceará'),('DF','Distrito Federal'),('ES','Espírito Santo'),('GO','Goiás'),('MA','Maranhão'),('MT','Mato Grosso'),('MS','Mato Grosso do Sul'),('MG','Minas Gerais'),('PA','Pará'),('PB','Paraíba'),('PR','Paraná'),('PE','Pernambuco'),('PI','Piauí'),('RJ','Rio de Janeiro'),('RN','Rio Grande do Norte'),('RS','Rio Grande do Sul'),('RO','Rondônia'),('RR','Roraima'),('SC','Santa Catarina'),('SP','São Paulo'),('SE','Sergipe'),('TO','Tocantins')]
 CSOSN = [(value,value) for value in ['101','102','103','201','202','203','300','400','500','900']]
 PARAM_FIELDS = {
  'cfop':['cfops','csosn','notes'],
@@ -52,6 +54,9 @@ class TaxComponentForm(forms.Form):
     def __init__(self,*args,kind,**kwargs):
         super().__init__(*args,**kwargs)
         self.kind=kind
+        if kind in STATE_COMPONENTS:
+            self.fields['state_scope']=forms.ChoiceField(label='Aplicar nos estados de destino',choices=[('all','Todos os estados e Distrito Federal'),('selected','Somente os estados selecionados')],initial='all',required=False,widget=forms.RadioSelect)
+            self.fields['destination_states']=forms.MultipleChoiceField(label='Estados de destino',choices=[(uf,f'{uf} — {name}') for uf,name in STATE_CHOICES],required=False,widget=forms.CheckboxSelectMultiple)
         if kind not in {'cfop','adjustments'}:
             fields=fields_for_model(TaxCalculationRule,fields=CALCULATION_FIELDS)
             for name,field in fields.items():
@@ -84,6 +89,12 @@ class TaxComponentForm(forms.Form):
 
     def clean(self):
         data=super().clean()
+        if self.kind in STATE_COMPONENTS:
+            data['state_scope']=data.get('state_scope') or 'all'
+            if data['state_scope']=='selected':
+                data['destination_states']=list(dict.fromkeys(data.get('destination_states') or []))
+                if not data['destination_states']:self.add_error('destination_states','Selecione pelo menos um estado ou escolha todos os estados.')
+            else:data['destination_states']=[]
         if 'cfops' in data:data['cfops']=codes(data['cfops'],4,'CFOPs')
         for name,field in self.fields.items():
             if isinstance(field,forms.DecimalField):

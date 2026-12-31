@@ -78,6 +78,60 @@ class SimpleTaxWorkflowTests(TestCase):
         self.assertEqual(rule.tax_configurations['cfop']['cfops'],'5102,6102')
         self.assertEqual(rule.cfops,'5102,6102')
 
+    def test_state_selection_is_available_only_on_requested_components(self):
+        from .simple_tax_forms import TaxComponentForm, STATE_COMPONENTS
+        rule=self.create()
+        for kind in STATE_COMPONENTS:
+            page=self.client.get(reverse('simple_tax_component',args=[rule.pk,kind]))
+            self.assertContains(page,'Estados de destino')
+            self.assertEqual(len(page.context['form'].fields['destination_states'].choices),27)
+            self.assertContains(page,'DF — Distrito Federal')
+            self.assertEqual(page.context['form']['state_scope'].value(),'all')
+        self.assertNotIn('destination_states',TaxComponentForm(kind='ipi').fields)
+        self.assertNotIn('destination_states',TaxComponentForm(kind='pis').fields)
+
+    def test_states_validate_and_persist_independently_with_history(self):
+        rule=self.create();url=reverse('simple_tax_component',args=[rule.pk,'icms'])
+        invalid=self.client.post(url,dict(self.params,state_scope='selected'))
+        self.assertIn('destination_states',invalid.context['form'].errors)
+        invalid=self.client.post(url,dict(self.params,state_scope='selected',destination_states=['ZZ']))
+        self.assertIn('destination_states',invalid.context['form'].errors)
+        response=self.client.post(url,dict(self.params,state_scope='selected',destination_states=['SP','RJ','DF']))
+        self.assertEqual(response.status_code,302)
+        rule.refresh_from_db()
+        self.assertEqual(rule.tax_configurations['icms']['destination_states'],['SP','RJ','DF'])
+        self.assertEqual(rule.revisions.get(version=2).snapshot['tax_configurations']['icms']['destination_states'],['SP','RJ','DF'])
+        cfop=reverse('simple_tax_component',args=[rule.pk,'cfop'])
+        self.client.post(cfop,{'action':'save','revision':'2','enabled':'on','cfops':'5102','csosn':'102','state_scope':'selected','destination_states':['MG']})
+        rule.refresh_from_db()
+        self.assertEqual(rule.tax_configurations['cfop']['destination_states'],['MG'])
+        self.assertEqual(rule.tax_configurations['icms']['destination_states'],['SP','RJ','DF'])
+        reopened=self.client.get(url)
+        self.assertEqual(reopened.context['form']['destination_states'].value(),['SP','RJ','DF'])
+        self.client.post(url,dict(self.params,revision='3',state_scope='all',destination_states=['SP']))
+        rule.refresh_from_db()
+        self.assertEqual(rule.tax_configurations['icms']['destination_states'],[])
+        self.assertEqual(rule.tax_configurations['cfop']['destination_states'],['MG'])
+
+    def test_state_applicability_matches_destination_and_legacy_remains_unrestricted(self):
+        from datetime import date
+        from .simple_tax_views import component_applicability
+        rule=TaxCalculationRule()
+        scenario={'operation_date':date(2026,1,1),'origin_state':'SP','destination_state':'RJ'}
+        params={'state_scope':'selected','destination_states':['SP','DF']}
+        for kind in ['cfop','difal','fcp','icms','icms_st']:
+            self.assertEqual(component_applicability(rule,kind,params,scenario)['outcome'],'mismatch')
+            self.assertEqual(component_applicability(rule,kind,params,dict(scenario,destination_state='DF'))['outcome'],'ok')
+            self.assertEqual(component_applicability(rule,kind,params,dict(scenario,destination_state=''))['outcome'],'missing')
+            self.assertEqual(component_applicability(rule,kind,{},scenario)['outcome'],'ok')
+        result=component_result(rule,'cfop',dict(params,cfops='5102',csosn='102'),scenario)
+        self.assertEqual(result['applicability']['outcome'],'mismatch')
+        own=self.create()
+        response=self.client.post(reverse('simple_tax_component',args=[own.pk,'icms']),dict(self.params,**self.scenario,action='simulate',state_scope='selected',destination_states=['SP'],**{'sim-destination_state':'RJ'}))
+        self.assertEqual(response.context['result']['applicability']['outcome'],'mismatch')
+        self.assertContains(response,'Estados de destino deste tributo')
+        own.refresh_from_db();self.assertEqual(own.tax_configurations,{})
+
     def test_cards_are_independent_and_include_reserved_reform(self):
         rule=self.create()
         response=self.client.get(reverse('simple_tax_rule_overview',args=[rule.pk]))

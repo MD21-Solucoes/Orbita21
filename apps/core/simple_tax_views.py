@@ -10,7 +10,7 @@ from .models import Company
 from .tax_rule_models import TaxCalculationRule
 from .tax_rule_forms import SimulationForm, CALCULATION_FIELDS
 from .tax_rule_engine import simulate, applicability, rule_formulas, FormulaError
-from .simple_tax_forms import RuleSetupForm, TaxComponentForm, CARDS, CARD_INFO, PARAM_FIELDS
+from .simple_tax_forms import RuleSetupForm, TaxComponentForm, CARDS, CARD_INFO, PARAM_FIELDS, STATE_COMPONENTS
 from .tax_rule_views import revision_snapshot
 from .views import selected,context
 
@@ -62,8 +62,18 @@ def rule_overview(request,pk):
     calculation_cards=[{**card,'url':card['url']+'#calculo'} for card in cards if card['key'] not in {'cfop','adjustments','reform'}]
     return render(request,'taxes/simple/overview.html',context(company,active='impostos',rule=rule,cards=cards,calculation_cards=calculation_cards,tab=tab,history=rule.revisions.select_related('created_by')[:10]))
 
+def component_applicability(rule,kind,parameters,scenario):
+    result=applicability(rule,scenario)
+    if kind in STATE_COMPONENTS and parameters.get('state_scope')=='selected':
+        expected=parameters.get('destination_states') or []
+        actual=scenario.get('destination_state')
+        result['checks'].append({'label':'Estados de destino deste tributo','state':'missing' if not actual else 'ok' if actual in expected else 'mismatch','expected':', '.join(expected),'actual':actual or 'Não informado'})
+        states=[item['state'] for item in result['checks']]
+        result['outcome']='mismatch' if 'mismatch' in states else 'missing' if 'missing' in states else 'ok'
+    return result
+
 def component_result(rule,kind,parameters,scenario):
-    if kind=='cfop':return {'metadata':True,'cfops':parameters.get('cfops',''),'csosn':parameters.get('csosn','')}
+    if kind=='cfop':return {'metadata':True,'cfops':parameters.get('cfops',''),'csosn':parameters.get('csosn',''),'applicability':component_applicability(rule,kind,parameters,scenario)}
     if kind=='adjustments':return {'adjustment':True,'amount':parameters.get('adjustment_value',Decimal('0'))}
     proxy=copy(rule)
     for name in CALCULATION_FIELDS:
@@ -80,7 +90,7 @@ def component_result(rule,kind,parameters,scenario):
             proxy.amount_formula=f"BASE_REDUZIDA * ALIQUOTA / 100 - {format(scenario.get('ICMS_PROPRIO') or Decimal('0'),'f')}"
     result=simulate(proxy,scenario)
     if kind=='icms':result['credit']=(result['reduced']*parameters['credit_rate']/100).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)
-    result['applicability']=applicability(rule,scenario)
+    result['applicability']=component_applicability(rule,kind,parameters,scenario)
     return result
 
 @login_required
@@ -125,4 +135,4 @@ def component_edit(request,pk,kind):
             elif action!='save':
                 form.add_error(None,'Ação inválida.');status=400
     numeric=['VALOR_PRODUTOS','FRETE','SEGURO','OUTRAS_DESPESAS','DESCONTO','QUANTIDADE']+(['ICMS_PROPRIO'] if kind=='icms_st' else [])
-    return render(request,'taxes/simple/component.html',context(company,active='impostos',rule=rule,kind=kind,title=CARD_INFO[kind][0],form=form,parameter_fields=[form[name] for name in ['enabled']+PARAM_FIELDS[kind]],calculation_fields=[form[name] for name in CALCULATION_FIELDS if name in form.fields],simulation_form=simulation,simulation_values=[simulation[name] for name in numeric],simulation_conditions=[simulation[name] for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product','product_family']],simulation_products={str(item.pk):{'family':item.category.strip(),'ncm':item.ncm or ''} for item in simulation.fields['product'].queryset},result=result),status=status)
+    return render(request,'taxes/simple/component.html',context(company,active='impostos',rule=rule,kind=kind,title=CARD_INFO[kind][0],form=form,parameter_fields=[form[name] for name in ['enabled']+PARAM_FIELDS[kind]],state_fields=[form[name] for name in ['state_scope','destination_states'] if name in form.fields],calculation_fields=[form[name] for name in CALCULATION_FIELDS if name in form.fields],simulation_form=simulation,simulation_values=[simulation[name] for name in numeric],simulation_conditions=[simulation[name] for name in ['operation_date','tax_regime','origin_state','destination_state','operation','recipient','cfop','ncm','product','product_family']],simulation_products={str(item.pk):{'family':item.category.strip(),'ncm':item.ncm or ''} for item in simulation.fields['product'].queryset},result=result),status=status)
